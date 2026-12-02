@@ -137,6 +137,17 @@ class WhatSettingsReads(SimpleTestCase):
             'Google sign-in must not depend on an Ibercivis account being configured',
         )
 
+    def test_the_four_variables_arrive_under_the_names_settings_py_reads(self):
+        # A typo in one of the `env()` calls would leave the provider undeclared and the
+        # endpoint answering 404, with every case above still passing: they call the function
+        # themselves, and nothing they do says settings.py hands it the environment.
+        read = settings_read_with(**CONFIGURED)
+
+        self.assertIn(f'IBERCIVIS_ACCOUNT_ISSUER = {ISSUER!r}', read)
+        self.assertIn("'provider_id': 'ibercivis'", read)
+        self.assertIn("'client_id': 'geonity'", read)
+        self.assertIn("'secret': 'not-a-secret'", read)
+
     def test_a_half_configured_deployment_does_not_start(self):
         # Only `manage.py` can say whether settings.py asks for the refusal at all. What the
         # refusal is for sits with the function, next to the three names it needs.
