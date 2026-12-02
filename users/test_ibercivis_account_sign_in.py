@@ -1,15 +1,19 @@
 """Signing in with an Ibercivis account, through `POST /api/users/auth/ibercivis/`;
 the flow is described in `LOCAL-DEV.md`.
 
-No case talks to the network. The service's three answers this needs -- its
-discovery document, its token endpoint and its signing keys -- are played by
-`TheService` below, which signs ID tokens with a key made for the test run.
+No case talks to the network. The three answers the sign-in service has to give
+for this -- its discovery document, its token endpoint and its signing keys --
+are registered with `responses`, which intercepts what allauth's requests
+session sends; the ID tokens are signed with a key made for the test run. An
+address nobody registered raises rather than leaving the machine, which is what
+keeps `userinfo` out of this.
 """
 import json
 import time
-from unittest import mock
+from urllib.parse import parse_qsl
 
 import jwt
+import responses
 from allauth.account.models import EmailAddress
 from allauth.socialaccount.models import SocialAccount
 from cryptography.hazmat.primitives.asymmetric import rsa
@@ -22,8 +26,10 @@ ISSUER = 'http://ibercivis.test/realms/citsci'
 CLIENT_ID = 'geonity'
 REDIRECT_URI = 'http://geonity.test/auth/ibercivis/callback'
 MOBILE_REDIRECT_URI = 'es.ibercivis.geonity.test:/oauth2redirect'
+DISCOVERY = f'{ISSUER}/.well-known/openid-configuration'
 TOKEN_ENDPOINT = f'{ISSUER}/protocol/openid-connect/token'
 JWKS_URI = f'{ISSUER}/protocol/openid-connect/certs'
+USERINFO = f'{ISSUER}/protocol/openid-connect/userinfo'
 
 SIGN_IN = '/api/users/auth/ibercivis/'
 
@@ -62,60 +68,9 @@ def an_id_token(key=SIGNING_KEY, **claims):
     return jwt.encode(body, key, algorithm='RS256', headers={'kid': 'the-key'})
 
 
-class Answer:
-    def __init__(self, body, status_code=200):
-        self.status_code = status_code
-        self.text = json.dumps(body)
-        self.content = self.text.encode()
-        self.headers = {'content-type': 'application/json'}
-        self._body = body
-
-    def json(self):
-        return self._body
-
-    def raise_for_status(self):
-        if self.status_code >= 400:
-            raise AssertionError(f'{self.status_code} was not expected here')
-
-
-class TheService:
-    """The sign-in service, as far as allauth's requests session can tell."""
-
-    def __init__(self, id_token):
-        self.id_token = id_token
-        self.token_requests = []
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *_):
-        return False
-
-    def get(self, url, **_):
-        if url == f'{ISSUER}/.well-known/openid-configuration':
-            return Answer({
-                'issuer': ISSUER,
-                'authorization_endpoint': f'{ISSUER}/protocol/openid-connect/auth',
-                'token_endpoint': TOKEN_ENDPOINT,
-                'userinfo_endpoint': f'{ISSUER}/protocol/openid-connect/userinfo',
-                'jwks_uri': JWKS_URI,
-                'token_endpoint_auth_methods_supported': ['client_secret_basic', 'client_secret_post'],
-            })
-        if url == JWKS_URI:
-            jwk = json.loads(jwt.algorithms.RSAAlgorithm.to_jwk(SIGNING_KEY.public_key()))
-            return Answer({'keys': [{**jwk, 'kid': 'the-key', 'use': 'sig', 'alg': 'RS256'}]})
-        raise AssertionError(f'nothing here should ask for {url}')
-
-    def request(self, method, url, data=None, **_):
-        if (method, url) != ('POST', TOKEN_ENDPOINT):
-            raise AssertionError(f'nothing here should ask for {method} {url}')
-        self.token_requests.append(data)
-        return Answer({
-            'access_token': 'an-access-token',
-            'token_type': 'Bearer',
-            'expires_in': 300,
-            'id_token': self.id_token,
-        })
+def the_published_key():
+    jwk = json.loads(jwt.algorithms.RSAAlgorithm.to_jwk(SIGNING_KEY.public_key()))
+    return {**jwk, 'kid': 'the-key', 'use': 'sig', 'alg': 'RS256'}
 
 
 @override_settings(
@@ -124,15 +79,45 @@ class TheService:
     IBERCIVIS_ACCOUNT_REDIRECT_URIS=[REDIRECT_URI, MOBILE_REDIRECT_URI],
 )
 class SignInCase(TestCase):
+    def setUp(self):
+        super().setUp()
+        # `assert_all_requests_are_fired` is off because a refused sign-in stops before it
+        # reaches the service, and that is the point of those cases.
+        self.service = responses.RequestsMock(assert_all_requests_are_fired=False)
+        self.service.start()
+        self.addCleanup(self.service.stop)
+        self.addCleanup(self.service.reset)
+
     def sign_in(self, id_token=None, **posted):
-        self.service = TheService(id_token or an_id_token())
+        self.the_service_answers(id_token or an_id_token())
         body = {'code': 'an-authorization-code', 'code_verifier': 'the-verifier', **posted}
         body = {name: value for name, value in body.items() if value is not None}
-        with mock.patch(
-            'allauth.socialaccount.adapter.DefaultSocialAccountAdapter.get_requests_session',
-            return_value=self.service,
-        ):
-            return APIClient().post(SIGN_IN, body, format='json')
+        return APIClient().post(SIGN_IN, body, format='json')
+
+    def the_service_answers(self, id_token):
+        self.service.get(DISCOVERY, json={
+            'issuer': ISSUER,
+            'authorization_endpoint': f'{ISSUER}/protocol/openid-connect/auth',
+            'token_endpoint': TOKEN_ENDPOINT,
+            'userinfo_endpoint': USERINFO,
+            'jwks_uri': JWKS_URI,
+            'token_endpoint_auth_methods_supported': ['client_secret_basic', 'client_secret_post'],
+        })
+        self.service.get(JWKS_URI, json={'keys': [the_published_key()]})
+        self.service.post(TOKEN_ENDPOINT, json={
+            'access_token': 'an-access-token',
+            'token_type': 'Bearer',
+            'expires_in': 300,
+            'id_token': id_token,
+        })
+
+    @property
+    def token_requests(self):
+        """What was posted to the token endpoint, each body as a dict."""
+        return [
+            dict(parse_qsl(call.request.body))
+            for call in self.service.calls if call.request.url == TOKEN_ENDPOINT
+        ]
 
     def me(self, key):
         client = APIClient()
@@ -152,7 +137,7 @@ class RedeemingTheCode(SignInCase):
     def test_the_token_request_carries_the_verifier_and_the_pinned_callback(self):
         self.sign_in(code_verifier='what-the-browser-kept')
 
-        [sent] = self.service.token_requests
+        [sent] = self.token_requests
         self.assertEqual(sent['code'], 'an-authorization-code')
         self.assertEqual(sent['code_verifier'], 'what-the-browser-kept')
         self.assertEqual(sent['redirect_uri'], REDIRECT_URI)
@@ -162,14 +147,14 @@ class RedeemingTheCode(SignInCase):
     def test_a_sign_in_naming_no_callback_is_taken_to_have_used_the_web_app_s(self):
         self.sign_in()
 
-        [sent] = self.service.token_requests
+        [sent] = self.token_requests
         self.assertEqual(sent['redirect_uri'], REDIRECT_URI)
 
     def test_a_sign_in_naming_the_mobile_callback_is_redeemed_against_it(self):
         response = self.sign_in(redirect_uri=MOBILE_REDIRECT_URI)
 
         self.assertEqual(response.status_code, 200, response.content)
-        [sent] = self.service.token_requests
+        [sent] = self.token_requests
         self.assertEqual(sent['redirect_uri'], MOBILE_REDIRECT_URI)
         self.assertEqual(sent['code_verifier'], 'the-verifier')
 
@@ -178,7 +163,7 @@ class RedeemingTheCode(SignInCase):
 
         self.assertEqual(response.status_code, 400, response.content)
         self.assertIn('redirect_uri', response.json())
-        self.assertEqual(self.service.token_requests, [])
+        self.assertEqual(self.token_requests, [])
         self.assertFalse(User.objects.filter(email=SAYS['email']).exists())
 
     def test_the_callback_redeemed_against_is_the_one_that_was_checked(self):
@@ -188,14 +173,14 @@ class RedeemingTheCode(SignInCase):
 
         self.assertEqual(response.status_code, 400, response.content)
         self.assertIn('redirect_uri', response.json())
-        self.assertEqual(self.service.token_requests, [])
+        self.assertEqual(self.token_requests, [])
 
     def test_dj_rest_auth_s_own_callback_field_names_nothing(self):
         # `callback_url` is what dj-rest-auth reads a callback from in its own views. Here the
         # callback comes from `redirect_uri` and the list in settings, so this one is inert.
         self.sign_in(callback_url='http://elsewhere.test/')
 
-        [sent] = self.service.token_requests
+        [sent] = self.token_requests
         self.assertEqual(sent['redirect_uri'], REDIRECT_URI)
 
 
@@ -227,14 +212,14 @@ class RefusingTheRequest(SignInCase):
 
         self.assertEqual(response.status_code, 400, response.content)
         self.assertIn('code', response.json())
-        self.assertEqual(self.service.token_requests, [])
+        self.assertEqual(self.token_requests, [])
 
     def test_a_code_without_its_verifier_is_refused(self):
         response = self.sign_in(code_verifier=None)
 
         self.assertEqual(response.status_code, 400, response.content)
         self.assertIn('code_verifier', response.json())
-        self.assertEqual(self.service.token_requests, [])
+        self.assertEqual(self.token_requests, [])
 
     @override_settings(SOCIALACCOUNT_PROVIDERS={})
     def test_without_an_ibercivis_account_configured_the_address_does_not_exist(self):
@@ -289,6 +274,7 @@ class AnAddressAlreadyInUse(SignInCase):
     """
 
     def setUp(self):
+        super().setUp()
         self.veteran = User.objects.create_user('veteran', SAYS['email'], 'the-password-they-had')
         EmailAddress.objects.create(user=self.veteran, email=SAYS['email'], verified=True, primary=True)
 
