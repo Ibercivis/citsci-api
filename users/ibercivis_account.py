@@ -16,6 +16,10 @@ neither does on its own, and nothing more:
   code is accepted, so every sign-in goes through the token request this API
   makes itself, with its own secret, and the ID token it gets back has its
   signature checked against the service's published keys.
+* dj-rest-auth takes the callback from the view. Two clients sign in here: the
+  web app at a page of its own and the mobile app at a custom scheme, and the
+  token request has to name the one the code was issued to. So the client says
+  which, and `IBERCIVIS_ACCOUNT_REDIRECT_URIS` is the closed list it is held to.
 """
 import functools
 
@@ -72,6 +76,19 @@ class IbercivisAccountLoginSerializer(SocialLoginSerializer):
     id_token = None
     code = serializers.CharField()
     code_verifier = serializers.CharField()
+    # Which callback the code came back to; `IbercivisAccountLoginView.callback_url` says what
+    # omitting it means. Untrimmed, so the string checked here is the one the view reads back out
+    # of the request. Not a ChoiceField, whose choices would be the settings as they were at
+    # import.
+    redirect_uri = serializers.CharField(required=False, trim_whitespace=False)
+
+    def validate_redirect_uri(self, redirect_uri):
+        if redirect_uri not in settings.IBERCIVIS_ACCOUNT_REDIRECT_URIS:
+            # Refused here rather than in the view, so that an unserved callback is turned away
+            # before the code is redeemed against it. The message is the one every other refused
+            # field gets: which addresses are allowed is not a caller's business.
+            raise serializers.ValidationError(_('Incorrect value'))
+        return redirect_uri
 
     def validate(self, attrs):
         try:
@@ -95,7 +112,11 @@ class IbercivisAccountLoginView(SocialLoginView):
 
     @property
     def callback_url(self):
-        return settings.IBERCIVIS_ACCOUNT_REDIRECT_URI
+        # Read when the serializer redeems the code, after `validate_redirect_uri` has held
+        # whatever was posted to the closed list -- the same string, because that field does not
+        # trim. A sign-in naming no callback is the web app's, which is the only client that was
+        # here when this endpoint was written and still posts none.
+        return self.request.data.get('redirect_uri') or settings.IBERCIVIS_ACCOUNT_REDIRECT_URI
 
     @property
     def client_class(self):

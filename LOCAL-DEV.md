@@ -133,12 +133,24 @@ second way in, next to the email and password, and it is off unless these are se
 | `IBERCIVIS_ACCOUNT_ISSUER` | The service's issuer URL. Without it the provider is not declared and `POST /api/users/auth/ibercivis/` answers 404. |
 | `IBERCIVIS_ACCOUNT_CLIENT_ID`, `IBERCIVIS_ACCOUNT_CLIENT_SECRET` | This API's client at the service. |
 | `IBERCIVIS_ACCOUNT_REDIRECT_URI` | The web app's callback page, `<web app>/auth/ibercivis/callback`. |
+| `IBERCIVIS_ACCOUNT_MOBILE_REDIRECT_URI` | The mobile app's callback, a custom scheme on its own name: `es.ibercivis.geonity:/oauth2redirect`. Unset where there is no mobile app to serve. |
 
 The web app sends the person to the service and comes back to its callback page with an
 authorization code. It posts that code, with the PKCE verifier it kept, to
 `POST /api/users/auth/ibercivis/`. The API redeems it with its own secret, checks the ID token's
 signature against the service's published keys, and answers with the same `{key}` a password
 sign-in answers with. `/api/users/authentication/user/` then shows `ibercivis_account_id`.
+
+**The mobile app does the same thing at a different callback.** It opens the service in the system
+browser and is handed the code back at its own scheme, then posts `code`, `code_verifier` and
+`redirect_uri` to the same endpoint. The secret and the ID token stay on this side; the app reads
+neither.
+
+So the callback a sign-in was issued to is **named by whoever posts and checked against the two
+variables above** — a `redirect_uri` outside them is refused with 400 before the code is redeemed.
+A request that names none is read as the web app's, which posts none and keeps posting none, so
+nothing about the web app or the admin panel changes. No request can choose an address this
+deployment does not serve.
 
 What an account created this way is:
 
@@ -149,8 +161,9 @@ What an account created this way is:
   no linking by email. The existing account keeps signing in with its password.
 
 **`POST /api/users/registration/` stays open**, and that is a decision, not an oversight. The web
-app no longer offers a sign-up form, but the mobile app still creates its accounts there. It closes
-when the mobile app signs in with an Ibercivis account.
+app no longer offers a sign-up form, and the mobile app now offers an Ibercivis sign-in as well,
+but it still creates accounts of its own there. Closing it is a separate change and has not been
+made: the mobile app's own sign-up screen still posts to it, and so does its Google button.
 
 **`POST /api/users/auth/google/` still creates accounts**, for the same reason. The web app keeps
 its Google button, because accounts made through it have no password and no other way in, and
