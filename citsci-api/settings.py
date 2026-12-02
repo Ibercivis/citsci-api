@@ -15,6 +15,8 @@ from pathlib import Path
 import environ
 import os
 
+from users.ibercivis_account_settings import ibercivis_account_provider
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -316,26 +318,19 @@ IBERCIVIS_ACCOUNT_REDIRECT_URIS = [
 # The name the provider is registered under, and the `provider` of every SocialAccount it creates.
 IBERCIVIS_ACCOUNT_PROVIDER = 'ibercivis'
 
-if IBERCIVIS_ACCOUNT_ISSUER:
-    SOCIALACCOUNT_PROVIDERS['openid_connect'] = {
-        # Not allauth's default `openid profile email`: the service grants this client only the
-        # scopes it was registered with, and refuses the whole request over one it did not.
-        'SCOPE': ['openid', 'email'],
-        'APPS': [
-            {
-                'provider_id': IBERCIVIS_ACCOUNT_PROVIDER,
-                'name': 'Ibercivis',
-                'client_id': env('IBERCIVIS_ACCOUNT_CLIENT_ID', default=''),
-                'secret': env('IBERCIVIS_ACCOUNT_CLIENT_SECRET', default=''),
-                'settings': {
-                    'server_url': IBERCIVIS_ACCOUNT_ISSUER,
-                    # The account's details come from the ID token, whose signature, issuer,
-                    # audience and expiry allauth checks, not from a second request to userinfo.
-                    'fetch_userinfo': False,
-                },
-            },
-        ],
-    }
+# What these four declare, and what is refused, is in users/ibercivis_account_settings.py,
+# which the tests call directly.
+_ibercivis_account = ibercivis_account_provider(
+    {
+        'IBERCIVIS_ACCOUNT_ISSUER': IBERCIVIS_ACCOUNT_ISSUER,
+        'IBERCIVIS_ACCOUNT_CLIENT_ID': env('IBERCIVIS_ACCOUNT_CLIENT_ID', default=''),
+        'IBERCIVIS_ACCOUNT_CLIENT_SECRET': env('IBERCIVIS_ACCOUNT_CLIENT_SECRET', default=''),
+        'IBERCIVIS_ACCOUNT_REDIRECT_URI': IBERCIVIS_ACCOUNT_REDIRECT_URI,
+    },
+    provider_id=IBERCIVIS_ACCOUNT_PROVIDER,
+)
+if _ibercivis_account:
+    SOCIALACCOUNT_PROVIDERS['openid_connect'] = _ibercivis_account
 
 SOCIALACCOUNT_EMAIL_VERIFICATION = 'none'
 SOCIALACCOUNT_ADAPTER = 'users.adapters.CustomSocialAccountAdapter'

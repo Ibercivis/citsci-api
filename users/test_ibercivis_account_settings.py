@@ -1,65 +1,79 @@
 """The Ibercivis account is declared by the environment, and only by it.
 
-Each case reads the settings in a fresh interpreter, because they are read once,
-at import: changing the environment of the process running the tests would
-change nothing.
+`users/ibercivis_account_settings.py` holds that decision as a function, so most
+of this calls it with a configuration and reads the answer. What the function
+does not decide is read from outside the process instead, because settings are
+read once, at import: the list of callbacks `settings.py` derives, and that a
+half-configured deployment does not start. Both run `manage.py` in one.
 """
-import json
 import os
 import subprocess
 import sys
 
 from django.conf import settings
+from django.core.exceptions import ImproperlyConfigured
 from django.test import SimpleTestCase
+
+from users.ibercivis_account_settings import ibercivis_account_provider
 
 ISSUER = 'http://ibercivis.test/realms/citsci'
 WEB_CALLBACK = 'http://geonity.test/auth/ibercivis/callback'
 MOBILE_CALLBACK = 'es.ibercivis.geonity.test:/oauth2redirect'
 
-READ_THE_PROVIDERS = """
-import json
-import django
-django.setup()
-from django.conf import settings
-print(json.dumps({
-    'providers': settings.SOCIALACCOUNT_PROVIDERS,
-    'redirect_uri': settings.IBERCIVIS_ACCOUNT_REDIRECT_URI,
-    'redirect_uris': settings.IBERCIVIS_ACCOUNT_REDIRECT_URIS,
-}))
-"""
+CONFIGURED = {
+    'IBERCIVIS_ACCOUNT_ISSUER': ISSUER,
+    'IBERCIVIS_ACCOUNT_CLIENT_ID': 'geonity',
+    'IBERCIVIS_ACCOUNT_CLIENT_SECRET': 'not-a-secret',
+    'IBERCIVIS_ACCOUNT_REDIRECT_URI': WEB_CALLBACK,
+}
+
+UNSET = dict.fromkeys(CONFIGURED, '')
 
 
-def settings_read_with(**variables):
+def provider_from(**configuration):
+    return ibercivis_account_provider(
+        {**CONFIGURED, **configuration}, provider_id='ibercivis',
+    )
+
+
+def manage_py(command, **variables):
+    """`manage.py <command>`, in a process whose only IBERCIVIS_ACCOUNT_* are the ones given."""
     environment = {
         name: value for name, value in os.environ.items()
         if not name.startswith('IBERCIVIS_ACCOUNT_')
     }
     environment.update(variables)
-    environment['DJANGO_SETTINGS_MODULE'] = 'citsci-api.settings'
-    output = subprocess.run(
-        [sys.executable, '-c', READ_THE_PROVIDERS],
-        cwd=settings.BASE_DIR, env=environment, capture_output=True, text=True, check=True,
-    ).stdout
-    return json.loads(output.strip().splitlines()[-1])
+    return subprocess.run(
+        [sys.executable, 'manage.py', command],
+        cwd=settings.BASE_DIR, env=environment, capture_output=True, text=True, check=False,
+    )
 
 
-class IbercivisAccountSettingsTests(SimpleTestCase):
-    def test_without_an_issuer_no_provider_is_declared(self):
-        read = settings_read_with()
+def about_this_account(printed):
+    """The lines of `diffsettings` that name this way in.
 
-        self.assertNotIn('openid_connect', read['providers'])
-        self.assertIn('google', read['providers'], 'Google sign-in must not depend on it')
-        self.assertEqual(read['redirect_uris'], [], 'no callback is served, so none is allowed')
+    `diffsettings` prints every setting a deployment has, its secrets included, and a
+    failed assertion prints what it was given. Only these lines are looked at.
+    """
+    return '\n'.join(
+        line for line in printed.splitlines()
+        if line.startswith(('IBERCIVIS_ACCOUNT_', 'SOCIALACCOUNT_PROVIDERS'))
+    )
 
-    def test_with_an_issuer_the_provider_is_declared_from_the_environment(self):
-        read = settings_read_with(
-            IBERCIVIS_ACCOUNT_ISSUER=ISSUER,
-            IBERCIVIS_ACCOUNT_CLIENT_ID='geonity',
-            IBERCIVIS_ACCOUNT_CLIENT_SECRET='not-a-secret',
-            IBERCIVIS_ACCOUNT_REDIRECT_URI=WEB_CALLBACK,
-        )
 
-        provider = read['providers']['openid_connect']
+def settings_read_with(**variables):
+    read = manage_py('diffsettings', **variables)
+    assert read.returncode == 0, read.stderr
+    return about_this_account(read.stdout)
+
+
+class DeclaringTheProvider(SimpleTestCase):
+    def test_without_an_issuer_nothing_is_declared(self):
+        self.assertIsNone(ibercivis_account_provider(UNSET, provider_id='ibercivis'))
+
+    def test_with_an_issuer_it_is_declared_from_the_environment(self):
+        provider = provider_from()
+
         [app] = provider['APPS']
         self.assertEqual(provider['SCOPE'], ['openid', 'email'])
         self.assertEqual(app['provider_id'], 'ibercivis')
@@ -67,20 +81,67 @@ class IbercivisAccountSettingsTests(SimpleTestCase):
         self.assertEqual(app['secret'], 'not-a-secret')
         self.assertEqual(app['settings']['server_url'], ISSUER)
         self.assertIs(app['settings']['fetch_userinfo'], False)
-        self.assertEqual(read['redirect_uri'], WEB_CALLBACK)
-        self.assertEqual(read['redirect_uris'], [WEB_CALLBACK])
+
+    def test_an_issuer_without_the_other_three_is_refused(self):
+        with self.assertRaises(ImproperlyConfigured) as refused:
+            ibercivis_account_provider(
+                {**UNSET, 'IBERCIVIS_ACCOUNT_ISSUER': ISSUER}, provider_id='ibercivis',
+            )
+
+        said = str(refused.exception)
+        self.assertIn('IBERCIVIS_ACCOUNT_CLIENT_ID', said)
+        self.assertIn('IBERCIVIS_ACCOUNT_CLIENT_SECRET', said)
+        self.assertIn('IBERCIVIS_ACCOUNT_REDIRECT_URI', said)
+
+    def test_it_names_only_what_is_missing(self):
+        with self.assertRaises(ImproperlyConfigured) as refused:
+            provider_from(IBERCIVIS_ACCOUNT_REDIRECT_URI='')
+
+        said = str(refused.exception)
+        self.assertIn('IBERCIVIS_ACCOUNT_REDIRECT_URI', said)
+        self.assertNotIn('IBERCIVIS_ACCOUNT_CLIENT_ID', said)
+
+
+class TheCallbacksASignInMayHaveUsed(SimpleTestCase):
+    """`IBERCIVIS_ACCOUNT_REDIRECT_URIS`, which settings.py derives rather than the function."""
+
+    def test_without_an_issuer_no_callback_is_allowed(self):
+        read = settings_read_with()
+
+        self.assertIn('IBERCIVIS_ACCOUNT_REDIRECT_URIS = []', read)
+
+    def test_the_web_app_s_is_the_list_when_it_is_the_only_one_set(self):
+        read = settings_read_with(**CONFIGURED)
+
+        self.assertIn(f'IBERCIVIS_ACCOUNT_REDIRECT_URIS = [{WEB_CALLBACK!r}]', read)
+        self.assertIn(f'IBERCIVIS_ACCOUNT_REDIRECT_URI = {WEB_CALLBACK!r}', read)
 
     def test_the_mobile_callback_joins_the_list_when_the_environment_sets_it(self):
         read = settings_read_with(
-            IBERCIVIS_ACCOUNT_ISSUER=ISSUER,
-            IBERCIVIS_ACCOUNT_CLIENT_ID='geonity',
-            IBERCIVIS_ACCOUNT_CLIENT_SECRET='not-a-secret',
-            IBERCIVIS_ACCOUNT_REDIRECT_URI=WEB_CALLBACK,
-            IBERCIVIS_ACCOUNT_MOBILE_REDIRECT_URI=MOBILE_CALLBACK,
+            **CONFIGURED, IBERCIVIS_ACCOUNT_MOBILE_REDIRECT_URI=MOBILE_CALLBACK,
         )
 
-        self.assertEqual(read['redirect_uris'], [WEB_CALLBACK, MOBILE_CALLBACK])
-        self.assertEqual(
-            read['redirect_uri'], WEB_CALLBACK,
-            'a sign-in naming no callback is still the web app\'s',
+        self.assertIn(
+            f'IBERCIVIS_ACCOUNT_REDIRECT_URIS = [{WEB_CALLBACK!r}, {MOBILE_CALLBACK!r}]', read,
         )
+        self.assertIn(
+            f'IBERCIVIS_ACCOUNT_REDIRECT_URI = {WEB_CALLBACK!r}', read,
+            "a sign-in naming no callback is still the web app's",
+        )
+
+
+class WhatSettingsReads(SimpleTestCase):
+    def test_the_google_provider_keeps_its_own_declaration(self):
+        self.assertIn(
+            'google', settings.SOCIALACCOUNT_PROVIDERS,
+            'Google sign-in must not depend on an Ibercivis account being configured',
+        )
+
+    def test_a_half_configured_deployment_does_not_start(self):
+        # Only `manage.py` can say whether settings.py asks for the refusal at all. What the
+        # refusal is for sits with the function, next to the three names it needs.
+        checked = manage_py('check', IBERCIVIS_ACCOUNT_ISSUER=ISSUER)
+
+        self.assertNotEqual(checked.returncode, 0, checked.stdout)
+        self.assertIn('ImproperlyConfigured', checked.stderr)
+        self.assertIn('IBERCIVIS_ACCOUNT_CLIENT_ID', checked.stderr)
