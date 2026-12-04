@@ -68,10 +68,15 @@ services:
     volumes:
       - citsci-pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U citsci -d citsci"]
+      # Over TCP: on the first start the image creates the data behind a
+      # temporary server that answers on the socket only, and the app cannot
+      # connect to it yet.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U citsci -d citsci"]
       interval: 5s
       timeout: 5s
       retries: 20
+      # Failures while the data is created spend no retry.
+      start_period: 60s
 
   # Catches every mail the application sends and shows it in a web inbox at http://localhost:8027/
   # instead of delivering it anywhere. ACCOUNT_EMAIL_VERIFICATION is 'mandatory' here as in
