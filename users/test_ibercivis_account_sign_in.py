@@ -19,7 +19,7 @@ from allauth.socialaccount.models import SocialAccount
 from cryptography.hazmat.primitives.asymmetric import rsa
 from django.contrib.auth.models import User
 from django.test import TestCase, override_settings
-from rest_framework.authtoken.models import Token
+from users.models import SignInToken
 from rest_framework.test import APIClient
 
 ISSUER = 'http://ibercivis.test/realms/citsci'
@@ -262,7 +262,7 @@ class TheAccountItCreates(SignInCase):
         first = self.sign_in().json()['key']
         second = self.sign_in(an_id_token(email='renamed@geonity.invalid')).json()['key']
 
-        self.assertEqual(Token.objects.get(key=first).user, Token.objects.get(key=second).user)
+        self.assertEqual(SignInToken.objects.get(key=first).user, SignInToken.objects.get(key=second).user)
         self.assertEqual(User.objects.count(), 1)
 
 
@@ -301,7 +301,7 @@ class AnAddressAlreadyInUse(SignInCase):
             {'email': SAYS['email'], 'password': 'the-password-they-had'}, format='json',
         )
         self.assertEqual(response.status_code, 200, response.content)
-        self.assertEqual(Token.objects.get(key=response.json()['key']).user, self.veteran)
+        self.assertEqual(SignInToken.objects.get(key=response.json()['key']).user, self.veteran)
 
 
 class WhoAmI(SignInCase):
@@ -313,4 +313,4 @@ class WhoAmI(SignInCase):
     def test_an_account_with_only_a_password_shows_none(self):
         user = User.objects.create_user('veteran', 'veteran@geonity.invalid', 'a-password')
 
-        self.assertIsNone(self.me(Token.objects.create(user=user).key)['ibercivis_account_id'])
+        self.assertIsNone(self.me(SignInToken.objects.create(user=user).key)['ibercivis_account_id'])

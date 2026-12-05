@@ -10,7 +10,7 @@ from django.db import IntegrityError, transaction
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
-from rest_framework.authtoken.models import Token
+from users.models import SignInToken
 from rest_framework.test import APITestCase
 
 from field_forms.models import FieldForm
@@ -168,8 +168,8 @@ class PlatformStatsViewTests(APITestCase):
         cls.url = reverse('stats_platform')
         cls.staff = User.objects.create_user(username='staff', email='s@example.com', is_staff=True)
         cls.normal = User.objects.create_user(username='pepe', email='p@example.com')
-        cls.staff_token = Token.objects.create(user=cls.staff)
-        cls.normal_token = Token.objects.create(user=cls.normal)
+        cls.staff_token = SignInToken.objects.create(user=cls.staff)
+        cls.normal_token = SignInToken.objects.create(user=cls.normal)
         project = _make_project(cls.staff, 'Uno')
         _make_observation(project, created_at=timezone.now() - timedelta(days=1),
                           anonymous_id='33333333-3333-3333-3333-333333333333')
@@ -254,7 +254,7 @@ class ProjectLevelStatsTests(APITestCase):
         _make_observation(cls.other, created_at=timezone.now() - timedelta(days=1),
                           creator=cls.other_creator)
 
-        cls.tokens = {u.username: Token.objects.create(user=u).key
+        cls.tokens = {u.username: SignInToken.objects.create(user=u).key
                       for u in (cls.creator, cls.admin, cls.member, cls.stranger, cls.other_creator)}
         cls.project_url = reverse('stats_project', args=[cls.project.id])
         cls.me_url = reverse('stats_me')
@@ -358,7 +358,7 @@ class ProjectEventTests(APITestCase):
     @classmethod
     def setUpTestData(cls):
         cls.creator = User.objects.create_user(username='autora', email='a@example.com')
-        cls.token = Token.objects.create(user=cls.creator)
+        cls.token = SignInToken.objects.create(user=cls.creator)
 
     def setUp(self):
         from django.core.cache import cache
@@ -1019,7 +1019,7 @@ class RecipientLanguageTests(APITestCase):
 
     def test_the_profile_endpoint_lets_the_user_change_it(self):
         user = User.objects.get(username='espanola')
-        token = Token.objects.create(user=user)
+        token = SignInToken.objects.create(user=user)
         self.client.credentials(HTTP_AUTHORIZATION=f'Token {token.key}')
         response = self.client.patch('/api/users/profile/', {'language': 'en'}, format='json')
         self.assertEqual(response.status_code, 200)
@@ -1033,7 +1033,7 @@ class ProjectSerializerFieldsTests(APITestCase):
     @classmethod
     def setUpTestData(cls):
         cls.creator = User.objects.create_user(username='dueño2', email='d2@example.com')
-        cls.token = Token.objects.create(user=cls.creator)
+        cls.token = SignInToken.objects.create(user=cls.creator)
         cls.project = _make_project(cls.creator, 'Con campos', draft=True)
 
     def setUp(self):
@@ -1140,7 +1140,7 @@ class EvolutionInEndpointsTests(APITestCase):
     @classmethod
     def setUpTestData(cls):
         cls.staff = User.objects.create_user(username='staffev', email='se@example.com', is_staff=True)
-        cls.token = Token.objects.create(user=cls.staff)
+        cls.token = SignInToken.objects.create(user=cls.staff)
         cls.project = _make_project(cls.staff, 'Del staff')
         _make_observation(cls.project, created_at=timezone.now() - timedelta(days=1),
                           creator=cls.staff)
@@ -1182,7 +1182,7 @@ class CacheVersionTests(APITestCase):
     @classmethod
     def setUpTestData(cls):
         cls.staff = User.objects.create_user(username='cachev', email='cv@example.com', is_staff=True)
-        cls.token = Token.objects.create(user=cls.staff)
+        cls.token = SignInToken.objects.create(user=cls.staff)
 
     def setUp(self):
         from django.core.cache import cache
@@ -1209,8 +1209,8 @@ class StaffFlagExposureTests(APITestCase):
     def setUpTestData(cls):
         cls.staff = User.objects.create_user(username='jefa', email='j@example.com', is_staff=True)
         cls.normal = User.objects.create_user(username='rasa', email='r@example.com')
-        cls.staff_token = Token.objects.create(user=cls.staff)
-        cls.normal_token = Token.objects.create(user=cls.normal)
+        cls.staff_token = SignInToken.objects.create(user=cls.staff)
+        cls.normal_token = SignInToken.objects.create(user=cls.normal)
 
     def _as(self, token):
         self.client.credentials(HTTP_AUTHORIZATION=f'Token {token.key}')
