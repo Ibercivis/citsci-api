@@ -153,6 +153,13 @@ A request that names none is read as the web app's, which posts none and keeps p
 nothing about the web app or the admin panel changes. No request can choose an address this
 deployment does not serve.
 
+**Signing out of the web app signs out at the service too.** Each Ibercivis sign-in in the web
+app keeps the service's sign-out address, with that sign-in's ID token in it, against the token it
+answers with. `POST /api/users/authentication/logout/` with that token deletes it as before and
+answers with the address in `ibercivis_sign_out_url`. The web app goes there, and the service sends
+it back to its home page without asking. The next Ibercivis sign-in in that browser asks for the
+password again. The mobile app and the admin panel keep their own tokens and stay signed in.
+
 What an account created this way is:
 
 - No usable password, not staff, not superuser.

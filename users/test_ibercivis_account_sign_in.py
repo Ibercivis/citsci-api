@@ -29,6 +29,7 @@ MOBILE_REDIRECT_URI = 'es.ibercivis.geonity.test:/oauth2redirect'
 DISCOVERY = f'{ISSUER}/.well-known/openid-configuration'
 TOKEN_ENDPOINT = f'{ISSUER}/protocol/openid-connect/token'
 JWKS_URI = f'{ISSUER}/protocol/openid-connect/certs'
+END_SESSION_ENDPOINT = f'{ISSUER}/protocol/openid-connect/logout'
 USERINFO = f'{ISSUER}/protocol/openid-connect/userinfo'
 
 SIGN_IN = '/api/users/auth/ibercivis/'
@@ -101,6 +102,7 @@ class SignInCase(TestCase):
             'token_endpoint': TOKEN_ENDPOINT,
             'userinfo_endpoint': USERINFO,
             'jwks_uri': JWKS_URI,
+            'end_session_endpoint': END_SESSION_ENDPOINT,
             'token_endpoint_auth_methods_supported': ['client_secret_basic', 'client_secret_post'],
         })
         self.service.get(JWKS_URI, json={'keys': [the_published_key()]})
