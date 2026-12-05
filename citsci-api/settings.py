@@ -214,7 +214,7 @@ REST_FRAMEWORK = {
     ],
     'DEFAULT_AUTHENTICATION_CLASSES': [
         #'rest_framework.authentication.SessionAuthentication',
-        'rest_framework.authentication.TokenAuthentication'
+        'users.authentication.SignInTokenAuthentication'
     ],
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
     # Empty on purpose: throttling is declared view by view (so far only on the anonymous QR
@@ -238,6 +238,9 @@ REST_AUTH = {
     'PASSWORD_RESET_SERIALIZER': 'dj_rest_auth.serializers.PasswordResetSerializer',
     'REGISTER_SERIALIZER': 'users.api.serializers.CustomRegisterSerializer',
     'USER_DETAILS_SERIALIZER': 'users.api.serializers.UserDetailsSerializer',
+    # A token per sign-in, so that signing out on one device leaves the others signed in.
+    'TOKEN_MODEL': 'users.models.SignInToken',
+    'TOKEN_CREATOR': 'users.authentication.create_sign_in_token',
 }
 
 AUTHENTICATION_BACKENDS = [

@@ -1,3 +1,5 @@
+import secrets
+
 from django.conf import settings
 from django.db import models
 from django.contrib.auth.models import User
@@ -55,3 +57,22 @@ class Profile(models.Model):
 
     def __str__(self):
         return self.user.username
+
+
+class SignInToken(models.Model):
+    """The API token a sign-in answers with, one per sign-in.
+
+    DRF's own `Token` allows one per user, so the web app, the mobile app and
+    the admin panel shared it, and signing out of one signed out the others.
+    """
+    key = models.CharField(max_length=40, primary_key=True)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='sign_in_tokens')
+    created = models.DateTimeField(default=timezone.now, editable=False)
+
+    def save(self, *args, **kwargs):
+        if not self.key:
+            self.key = secrets.token_hex(20)
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return self.key

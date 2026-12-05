@@ -8,6 +8,7 @@ from django.contrib.auth.models import User
 from users.api.serializers import (
     UserSerializer, ProfileSerializer, ConsentSerializer, UserDetailsSerializer, NewsletterSerializer,
 )
+from users.models import SignInToken
 from users.newsletter import user_from_unsubscribe_token
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from rest_framework.permissions import IsAuthenticated
@@ -21,7 +22,7 @@ from django.views import View
 from django.http import HttpResponse
 from rest_framework.permissions import AllowAny
 from dj_rest_auth.registration.views import ConfirmEmailView, SocialLoginView
-from dj_rest_auth.views import LoginView as DjLoginView
+from dj_rest_auth.views import LoginView as DjLoginView, LogoutView as DjLogoutView
 from allauth.socialaccount.providers.oauth2.client import OAuth2Client
 from users.adapters import CustomGoogleOAuth2Adapter
 from django.conf import settings
@@ -43,6 +44,21 @@ class GoogleLoginView(SocialLoginView):
 class DebugLoginView(DjLoginView):
     def post(self, request, *args, **kwargs):
         return super().post(request, *args, **kwargs)
+
+
+class LogoutView(DjLogoutView):
+    """dj-rest-auth's sign-out, deleting the token the request came with and no other.
+
+    Its own deletes `request.user.auth_token`, DRF's one token per user, and
+    passes over an `AttributeError` without a word, so on its own it would
+    delete no `SignInToken` at all.
+    """
+
+    def logout(self, request):
+        response = super().logout(request)
+        if isinstance(request.auth, SignInToken):
+            request.auth.delete()
+        return response
 
 
 

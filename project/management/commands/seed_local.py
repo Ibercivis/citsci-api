@@ -372,10 +372,11 @@ class Command(BaseCommand):
         )
 
     def _token(self, user):
-        """The API authenticates with DRF tokens, so hand one out up front."""
-        from rest_framework.authtoken.models import Token  # noqa: PLC0415
+        """The API authenticates with a token per sign-in, so hand one out up front."""
+        from users.models import SignInToken  # noqa: PLC0415
 
-        Token.objects.get_or_create(user=user)
+        if not SignInToken.objects.filter(user=user).exists():
+            SignInToken.objects.create(user=user)
 
     # ----------------------------------------------------------------- content
 
