@@ -76,3 +76,16 @@ class SignInToken(models.Model):
 
     def __str__(self):
         return self.key
+
+
+class IbercivisAccountSignOut(models.Model):
+    """Where the web app sends somebody to end their Ibercivis account session.
+
+    Kept for a web sign-in with an Ibercivis account, against the token that
+    sign-in was answered with, and deleted with it. `users/ibercivis_account.py`
+    says why it is kept.
+    """
+    token = models.OneToOneField(
+        SignInToken, on_delete=models.CASCADE, primary_key=True, related_name='ibercivis_sign_out',
+    )
+    url = models.TextField()
