@@ -11,7 +11,9 @@ from users.api.views import (
     AcceptInvitationUnifiedView, RejectInvitationUnifiedView, DebugLoginView,
     GoogleLoginView, ConsentView, NewsletterView, NewsletterUnsubscribeView,
 )
-from users.ibercivis_account import IbercivisAccountLoginView, IbercivisAccountLogoutView
+from users.ibercivis_account import (
+    AcceptIbercivisAccountLinkView, IbercivisAccountLoginView, IbercivisAccountLogoutView,
+)
 
 urlpatterns = [
     path('users/activate-account/<str:key>/', ActivateAccountView.as_view(), name='activate-account'),
@@ -22,6 +24,9 @@ urlpatterns = [
     path('users/authentication/login/', DebugLoginView.as_view(), name='rest_login'),
     path('users/auth/google/', GoogleLoginView.as_view(), name='google_login'),
     path('users/auth/ibercivis/', IbercivisAccountLoginView.as_view(), name='ibercivis_account_login'),
+    # The answer to the offer that sign-in makes when an account here already holds the address.
+    # See users/account_link.py.
+    path('users/auth/ibercivis/link/', AcceptIbercivisAccountLinkView.as_view(), name='ibercivis_account_link'),
     path('users/authentication/logout/', IbercivisAccountLogoutView.as_view(), name='rest_logout'),
     path('users/authentication/', include('dj_rest_auth.urls')),
     path('users/authentication/password/reset/', include('django.contrib.auth.urls')),

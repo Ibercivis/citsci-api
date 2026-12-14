@@ -135,6 +135,7 @@ second way in, next to the email and password, and it is off unless these are se
 | `IBERCIVIS_ACCOUNT_CLIENT_ID`, `IBERCIVIS_ACCOUNT_CLIENT_SECRET` | This API's client at the service. |
 | `IBERCIVIS_ACCOUNT_REDIRECT_URI` | The web app's callback page, `<web app>/auth/ibercivis/callback`. |
 | `IBERCIVIS_ACCOUNT_MOBILE_REDIRECT_URI` | The mobile app's callback, a custom scheme on its own name: `es.ibercivis.geonity:/oauth2redirect`. Unset where there is no mobile app to serve. |
+| `IBERCIVIS_ACCOUNT_LINKING` | Off by default. "An account that already exists" below says what `True` does. |
 
 The web app sends the person to the service and comes back to its callback page with an
 authorization code. It posts that code, with the PKCE verifier it kept, to
@@ -165,8 +166,43 @@ What an account created this way is:
 - No usable password, not staff, not superuser.
 - Keyed by the identifier the service sends, and nothing about how the person signed in there —
   with Google, with ORCID, with a password held by the service — is stored.
-- **An address already held by an account here is refused**, under `email`: no second account, and
-  no linking by email. The existing account keeps signing in with its password.
+- **Never a second account at an address an account here already holds.** That arrival is refused,
+  or offered the link to that account; the next section says which.
+
+### An account that already exists
+
+With `IBERCIVIS_ACCOUNT_LINKING` off, an arrival at an address an account here already holds is
+refused with 400 under `email`, and that account keeps signing in as before.
+
+On, the sign-in answers **202** with `{link_ticket, email}` and no token. The web app and the mobile
+app show a step asking whether to link the Ibercivis account to that account. Accepting posts
+`{link_ticket, wording}` to `POST /api/users/auth/ibercivis/link/`, which links the two and answers
+with the usual `{key}`. Later Ibercivis sign-ins land on the account without asking. Declining posts
+nothing, so nothing is written. The account keeps its projects, observations, memberships and
+profile, because none of them is moved: the Ibercivis account is attached to the account that
+already owns them.
+
+The link is offered only when exactly one account holds the address, compared without regard to
+letter case, in both `auth_user` and allauth's `account_emailaddress`, and the ID token says the
+service confirmed it (`email_verified`). That account must be active, must have confirmed the
+address, and must not already have an Ibercivis account. Otherwise the arrival is refused under
+`email`, as with the switch off. Every condition is checked again when the answer arrives. An offer
+lasts five minutes and links once. It is encrypted with a key derived from `SECRET_KEY`.
+
+`wording` names the version of the step's text the client showed. `IBERCIVIS_ACCOUNT_LINK_WORDING`
+in `citsci-api/settings.py` holds the current one, and the web app and the mobile app hold the same
+string. An answer naming another version is refused. `IbercivisAccountLink` records the version
+accepted and when. **The text is a placeholder** until the wording shared by the Ibercivis sites is
+agreed.
+
+**Leave the switch off outside local testing** until the Ibercivis sites close their own sign-ins
+together and leave only this one. Turning it off again stops new links. An account already linked
+keeps signing in through Ibercivis.
+
+To try it locally, sign in with an Ibercivis account at the address of a seeded account. The seeded
+accounts have confirmed addresses.
+
+The admin panel has no Ibercivis sign-in, so it never meets the step.
 
 **`POST /api/users/registration/` stays open**, and that is a decision, not an oversight. The web
 app no longer offers a sign-up form, and the mobile app now offers an Ibercivis sign-in as well,
