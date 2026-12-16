@@ -10,8 +10,13 @@ Off unless `IBERCIVIS_ACCOUNT_LINKING` is set. Off, such an arrival is refused a
 it always was. LOCAL-DEV.md says when it is meant to be switched on.
 
 What the offer carries between the two requests -- which account, the claims the
-service vouched for, where to sign out -- travels inside it, encrypted, rather
-than being kept here: a person who walks away leaves nothing behind.
+service vouched for, where to sign out, the version of the text shown -- travels
+inside it, encrypted, rather than being kept here: a person who walks away leaves
+nothing behind.
+
+The step's text is sent with the offer, in the request's language, and the
+clients show it as it comes. A mobile app already installed cannot be updated,
+so whatever it shows has to come from here.
 """
 import base64
 import json
@@ -22,7 +27,7 @@ from cryptography.fernet import Fernet, InvalidToken
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.utils.crypto import salted_hmac
-from django.utils.translation import gettext_lazy as _
+from django.utils.translation import gettext, gettext_lazy as _
 from rest_framework import serializers
 
 from users.models import IbercivisAccountLink
@@ -33,6 +38,51 @@ ADDRESS_IN_USE = _('User is already registered with this e-mail address.')
 
 # How long an offer can be answered, in seconds.
 OFFER_LIFETIME = 300
+
+# Names the text `link_wording` returns. The acceptance records it, so what somebody agreed to can
+# be read back after the text changes: give it a new value with any change to that text, in any
+# language. A placeholder until the wording shared by the Ibercivis sites is agreed.
+WORDING_VERSION = '2026-12-placeholder'
+
+
+def link_wording(email):
+    """The step's text in the active language, and the version it is."""
+    return {
+        'version': WORDING_VERSION,
+        'title': gettext('¿Vincular tu cuenta de Geonity?'),
+        'body': gettext(
+            'Ya hay una cuenta de Geonity con %(email)s. Vincúlala a tu cuenta de Ibercivis para '
+            'entrar en ella así a partir de ahora, con todos sus proyectos y observaciones.'
+        ) % {'email': email},
+        # The clients put the links to both documents after it.
+        'terms': gettext(
+            'Al vincularla aceptas las condiciones de uso y la política de privacidad de Geonity:'
+        ),
+        'decline_note': gettext(
+            'Si no aceptas, no cambia nada: no inicias sesión, esa cuenta queda como está y no se '
+            'crea una segunda.'
+        ),
+        'accept': gettext('Vincular mi cuenta'),
+        'decline': gettext('No, gracias'),
+    }
+
+
+def address_in_use_message():
+    """What to tell somebody whose arrival an account here refuses, in the active language.
+
+    Linking is switched on when the Ibercivis sites close their own sign-ins, so with it on there
+    is no password to go back to: an account still refused needs a person to look at it.
+    """
+    if settings.IBERCIVIS_ACCOUNT_LINKING:
+        return gettext(
+            'Ya hay una cuenta de Geonity con esta dirección de correo, pero no se puede vincular a '
+            'tu cuenta de Ibercivis sin revisarla antes, y no se ha creado otra. Escribe a '
+            'info@ibercivis.es para que la revisen.'
+        )
+    return gettext(
+        'Ya hay una cuenta de Geonity con esta dirección de correo, así que no se ha creado otra. '
+        'Inicia sesión con esa dirección y su contraseña.'
+    )
 
 
 def account_to_link(claims):
@@ -79,15 +129,19 @@ class LinkOffered(Exception):
 
     def __init__(self, user, claims, sign_out_url):
         super().__init__()
-        pending = {'user': user.pk, 'claims': claims, 'sign_out_url': sign_out_url}
+        pending = {
+            'user': user.pk, 'claims': claims, 'sign_out_url': sign_out_url,
+            'wording': WORDING_VERSION,
+        }
         self.offer = {
             'link_ticket': _cipher().encrypt(json.dumps(pending).encode()).decode(),
             'email': claims['email'],
+            'wording': link_wording(claims['email']),
         }
 
 
 class AcceptLinkSerializer(serializers.Serializer):
-    """The answer to an offer: the ticket, and the version of the wording shown."""
+    """The answer to an offer: the ticket, and the version of the wording it carried."""
 
     link_ticket = serializers.CharField(write_only=True)
     wording = serializers.CharField(write_only=True)
@@ -98,15 +152,15 @@ class AcceptLinkSerializer(serializers.Serializer):
     def validate(self, attrs):
         if not settings.IBERCIVIS_ACCOUNT_LINKING:
             raise serializers.ValidationError(ADDRESS_IN_USE)
-        if attrs['wording'] != settings.IBERCIVIS_ACCOUNT_LINK_WORDING:
-            # The client showed wording this API no longer offers.
-            raise serializers.ValidationError({'wording': [_('Incorrect value')]})
         try:
             pending = json.loads(
                 _cipher().decrypt(attrs['link_ticket'].encode(), ttl=OFFER_LIFETIME),
             )
         except InvalidToken as refused:
             raise serializers.ValidationError({'link_ticket': [_('Incorrect value')]}) from refused
+        if attrs['wording'] != pending['wording']:
+            # Not the text this offer carried, so not what the person was shown.
+            raise serializers.ValidationError({'wording': [_('Incorrect value')]})
 
         # Locked, then held to every condition again: the address may have
         # changed hands, or this Ibercivis account linked another account
@@ -124,6 +178,6 @@ class AcceptLinkSerializer(serializers.Serializer):
             user=user, provider=settings.IBERCIVIS_ACCOUNT_PROVIDER,
             uid=claims['sub'], extra_data={'id_token': claims},
         )
-        IbercivisAccountLink.objects.create(account=account, wording=attrs['wording'])
+        IbercivisAccountLink.objects.create(account=account, wording=pending['wording'])
         self.sign_out_url = pending['sign_out_url']
         return {'user': user}

@@ -21,6 +21,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from django.contrib.auth.models import User
 from django.test import TestCase, override_settings
 from project.models import Project
+from users.account_link import WORDING_VERSION
 from users.models import IbercivisAccountSignOut, Profile, SignInToken
 from rest_framework.test import APIClient
 
@@ -91,11 +92,12 @@ class SignInCase(TestCase):
         self.addCleanup(self.service.stop)
         self.addCleanup(self.service.reset)
 
-    def sign_in(self, id_token=None, **posted):
+    def sign_in(self, id_token=None, language='es', **posted):
         self.the_service_answers(id_token or an_id_token())
         body = {'code': 'an-authorization-code', 'code_verifier': 'the-verifier', **posted}
         body = {name: value for name, value in body.items() if value is not None}
-        return APIClient().post(SIGN_IN, body, format='json')
+        headers = {'HTTP_ACCEPT_LANGUAGE': language} if language else {}
+        return APIClient().post(SIGN_IN, body, format='json', **headers)
 
     def the_service_answers(self, id_token):
         self.service.get(DISCOVERY, json={
@@ -292,6 +294,11 @@ class AnAddressAlreadyInUse(SignInCase):
         # this refusal from the others whatever language the message is in.
         self.assertEqual(list(response.json()), ['email'])
 
+    def test_it_says_to_sign_in_with_the_password_the_account_still_has(self):
+        [message] = self.sign_in(language='en').json()['email']
+
+        self.assertIn('password', message)
+
     def test_it_creates_nothing_and_connects_nothing(self):
         self.sign_in()
 
@@ -311,11 +318,8 @@ class AnAddressAlreadyInUse(SignInCase):
 
 LINK = '/api/users/auth/ibercivis/link/'
 
-# Stands in for `IBERCIVIS_ACCOUNT_LINK_WORDING`, which these tests set.
-WORDING = '2026-12-placeholder'
 
-
-@override_settings(IBERCIVIS_ACCOUNT_LINKING=True, IBERCIVIS_ACCOUNT_LINK_WORDING=WORDING)
+@override_settings(IBERCIVIS_ACCOUNT_LINKING=True)
 class LinkingAnAccountThatAlreadyHoldsTheAddress(SignInCase):
     """Somebody who already has an account here, arriving with its confirmed address.
 
@@ -343,10 +347,25 @@ class LinkingAnAccountThatAlreadyHoldsTheAddress(SignInCase):
         self.assertFalse(SocialAccount.objects.exists())
         self.assertEqual(list(User.objects.values_list('username', flat=True)), ['veteran'])
 
-    def accept(self, offer, wording=WORDING):
+    def accept(self, offer, wording=None):
+        wording = wording or offer['wording']['version']
         return APIClient().post(
             LINK, {'link_ticket': offer['link_ticket'], 'wording': wording}, format='json',
         )
+
+    def test_the_offer_carries_the_text_to_show_in_the_language_asked_for(self):
+        wording = self.offer(language='en')['wording']
+
+        self.assertEqual(wording['version'], WORDING_VERSION)
+        self.assertEqual(wording['title'], 'Link your Geonity account?')
+        self.assertIn(SAYS['email'], wording['body'])
+        self.assertEqual(wording['accept'], 'Link my account')
+        self.assertEqual(wording['decline'], 'No, thanks')
+        self.assertTrue(wording['terms'])
+        self.assertTrue(wording['decline_note'])
+
+    def test_without_a_language_asked_for_the_text_is_spanish(self):
+        self.assertEqual(self.offer(language=None)['wording']['accept'], 'Vincular mi cuenta')
 
     def test_accepting_signs_in_to_the_account_that_already_existed(self):
         response = self.accept(self.offer())
@@ -368,12 +387,21 @@ class LinkingAnAccountThatAlreadyHoldsTheAddress(SignInCase):
         self.assertEqual(project.creator, self.veteran)
         self.assertEqual(Profile.objects.get(user=self.veteran).pk, profile.pk)
 
+    def test_an_offer_made_before_the_text_changed_is_recorded_with_the_text_it_carried(self):
+        offer = self.offer()
+
+        with mock.patch('users.account_link.WORDING_VERSION', 'a-newer-wording'):
+            response = self.accept(offer)
+
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(SocialAccount.objects.get().link_acceptance.wording, WORDING_VERSION)
+
     def test_accepting_is_recorded_with_the_wording_shown(self):
         self.accept(self.offer())
 
         [account] = SocialAccount.objects.filter(user=self.veteran)
         self.assertEqual((account.provider, account.uid), ('ibercivis', IBERCIVIS_ACCOUNT_ID))
-        self.assertEqual(account.link_acceptance.wording, WORDING)
+        self.assertEqual(account.link_acceptance.wording, WORDING_VERSION)
         self.assertIsNotNone(account.link_acceptance.accepted_at)
 
     def test_the_linked_account_stores_what_an_account_the_sign_in_creates_stores(self):
@@ -416,8 +444,17 @@ class LinkingAnAccountThatAlreadyHoldsTheAddress(SignInCase):
         response = self.sign_in()
 
         self.assert_refused(response)
-        # Under `email`, as when linking is off: the clients already explain it.
+        # Under `email`, as when linking is off: the clients show what it says.
         self.assertEqual(list(response.json()), ['email'])
+
+    def test_a_refused_address_says_where_to_ask_and_not_to_use_a_password(self):
+        EmailAddress.objects.filter(user=self.veteran).update(verified=False)
+
+        [message] = self.sign_in(language='en').json()['email']
+
+        # Linking is on once the password sign-in has closed, so a password opens nothing.
+        self.assertIn('info@ibercivis.es', message)
+        self.assertNotIn('password', message)
 
     def test_an_address_another_account_holds_only_in_allauths_table_is_refused(self):
         twin = User.objects.create_user('twin', 'twin@geonity.invalid', 'another-password')
@@ -478,7 +515,7 @@ class LinkingAnAccountThatAlreadyHoldsTheAddress(SignInCase):
     def test_an_altered_offer_is_refused(self):
         offer = self.offer()
 
-        self.assert_refused(self.accept({'link_ticket': offer['link_ticket'][:-4] + 'AAAA'}))
+        self.assert_refused(self.accept({**offer, 'link_ticket': offer['link_ticket'][:-4] + 'AAAA'}))
 
     def test_an_offer_answered_too_late_is_refused(self):
         offer = self.offer()

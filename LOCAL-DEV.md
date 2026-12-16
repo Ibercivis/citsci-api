@@ -172,12 +172,13 @@ What an account created this way is:
 ### An account that already exists
 
 With `IBERCIVIS_ACCOUNT_LINKING` off, an arrival at an address an account here already holds is
-refused with 400 under `email`, and that account keeps signing in as before.
+refused with 400 under `email`, and that account keeps signing in as before. The message says to
+sign in with the password instead.
 
-On, the sign-in answers **202** with `{link_ticket, email}` and no token. The web app and the mobile
-app show a step asking whether to link the Ibercivis account to that account. Accepting posts
-`{link_ticket, wording}` to `POST /api/users/auth/ibercivis/link/`, which links the two and answers
-with the usual `{key}`. Later Ibercivis sign-ins land on the account without asking. Declining posts
+On, the sign-in answers **202** with `{link_ticket, email, wording}` and no token. The web app and
+the mobile app show a step asking whether to link the Ibercivis account to that account. Accepting
+posts `{link_ticket, wording}` to `POST /api/users/auth/ibercivis/link/`, which links the two and
+answers with the usual `{key}`. Later Ibercivis sign-ins land on the account without asking. Declining posts
 nothing, so nothing is written. The account keeps its projects, observations, memberships and
 profile, because none of them is moved: the Ibercivis account is attached to the account that
 already owns them.
@@ -186,14 +187,20 @@ The link is offered only when exactly one account holds the address, compared wi
 letter case, in both `auth_user` and allauth's `account_emailaddress`, and the ID token says the
 service confirmed it (`email_verified`). That account must be active, must have confirmed the
 address, and must not already have an Ibercivis account. Otherwise the arrival is refused under
-`email`, as with the switch off. Every condition is checked again when the answer arrives. An offer
+`email`, as with the switch off. Its message then gives info@ibercivis.es to ask for a review
+instead of a password: the switch goes on when the password sign-in closes. Every condition is checked again when the answer arrives. An offer
 lasts five minutes and links once. It is encrypted with a key derived from `SECRET_KEY`.
 
-`wording` names the version of the step's text the client showed. `IBERCIVIS_ACCOUNT_LINK_WORDING`
-in `citsci-api/settings.py` holds the current one, and the web app and the mobile app hold the same
-string. An answer naming another version is refused. `IbercivisAccountLink` records the version
-accepted and when. **The text is a placeholder** until the wording shared by the Ibercivis sites is
-agreed.
+The offer's `wording` is the step's text in the request's language: `version`, `title`, `body`,
+`terms`, `decline_note`, `accept` and `decline`. Both clients show it as it comes and add the links
+to the terms of use and the privacy policy. The text lives here, in `users/account_link.py`, because
+a mobile app already installed cannot be given a new one. Accepting sends back `wording.version`;
+an answer naming another version than the offer carried is refused. `IbercivisAccountLink` records
+that version and when. Changing the text means changing `WORDING_VERSION` beside it. **The text is
+a placeholder** until the wording shared by the Ibercivis sites is agreed.
+
+`users/test_mobile_app_contract.py` holds what the mobile app reads from these answers. A build in
+the stores cannot be updated, so nothing it checks is removed or renamed.
 
 **Leave the switch off outside local testing** until the Ibercivis sites close their own sign-ins
 together and leave only this one. Turning it off again stops new links. An account already linked

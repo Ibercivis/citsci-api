@@ -844,3 +844,36 @@ msgstr ""
 "      <strong>%(inviter)s</strong> heeft je uitgenodigd om als beheerder "
 "deel te nemen aan het project <strong>%(name)s</strong>.\n"
 "    "
+
+#: users/account_link.py
+msgid "¿Vincular tu cuenta de Geonity?"
+msgstr "Je Geonity-account koppelen?"
+
+#: users/account_link.py
+#, python-format
+msgid "Ya hay una cuenta de Geonity con %(email)s. Vincúlala a tu cuenta de Ibercivis para entrar en ella así a partir de ahora, con todos sus proyectos y observaciones."
+msgstr "Een Geonity-account gebruikt %(email)s al. Koppel het aan je Ibercivis-account om er voortaan zo in te loggen, met al zijn projecten en waarnemingen."
+
+#: users/account_link.py
+msgid "Al vincularla aceptas las condiciones de uso y la política de privacidad de Geonity:"
+msgstr "Door te koppelen ga je akkoord met de gebruiksvoorwaarden en het privacybeleid van Geonity:"
+
+#: users/account_link.py
+msgid "Si no aceptas, no cambia nada: no inicias sesión, esa cuenta queda como está y no se crea una segunda."
+msgstr "Als je weigert, verandert er niets: je bent niet ingelogd, dat account blijft zoals het is en er wordt geen tweede aangemaakt."
+
+#: users/account_link.py
+msgid "Vincular mi cuenta"
+msgstr "Mijn account koppelen"
+
+#: users/account_link.py
+msgid "No, gracias"
+msgstr "Nee, bedankt"
+
+#: users/account_link.py
+msgid "Ya hay una cuenta de Geonity con esta dirección de correo, pero no se puede vincular a tu cuenta de Ibercivis sin revisarla antes, y no se ha creado otra. Escribe a info@ibercivis.es para que la revisen."
+msgstr "Er bestaat al een Geonity-account met dit e-mailadres, maar het kan pas na een controle aan je Ibercivis-account worden gekoppeld, en er is geen tweede aangemaakt. Schrijf naar info@ibercivis.es om het te laten controleren."
+
+#: users/account_link.py
+msgid "Ya hay una cuenta de Geonity con esta dirección de correo, así que no se ha creado otra. Inicia sesión con esa dirección y su contraseña."
+msgstr "Er bestaat al een Geonity-account met dit e-mailadres, dus er is geen tweede aangemaakt. Log in met dat adres en het bijbehorende wachtwoord."
