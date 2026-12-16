@@ -46,7 +46,9 @@ from rest_framework import serializers
 from rest_framework.exceptions import NotFound
 from rest_framework.response import Response
 
-from users.account_link import ADDRESS_IN_USE, AcceptLinkSerializer, LinkOffered, account_to_link
+from users.account_link import (
+    ADDRESS_IN_USE, AcceptLinkSerializer, LinkOffered, account_to_link, address_in_use_message,
+)
 from users.api.views import LogoutView
 from users.models import IbercivisAccountSignOut
 
@@ -150,10 +152,10 @@ class IbercivisAccountLoginSerializer(SocialLoginSerializer):
             raise serializers.ValidationError(_('Incorrect value')) from refused
         except serializers.ValidationError as refused:
             # An address already held by an account here, and not offered the link
-            # (`users/account_link.py`). dj-rest-auth says so in a translated sentence; moved under
-            # `email` so the web app can tell it apart in any language.
+            # (`users/account_link.py`). Moved under `email` so the clients can tell it apart in
+            # any language, and worded to say what to do next, which they show as it comes.
             if ADDRESS_IN_USE in [str(message) for message in refused.detail]:
-                raise serializers.ValidationError({'email': [ADDRESS_IN_USE]}) from refused
+                raise serializers.ValidationError({'email': [address_in_use_message()]}) from refused
             raise
 
 
@@ -196,7 +198,7 @@ class IbercivisAccountLoginView(SocialLoginView):
 class AcceptIbercivisAccountLinkView(IbercivisAccountLoginView):
     """The answer to the offer: links the two accounts and signs in, as a sign-in would.
 
-    Posted with the offer's `link_ticket` and the `wording` the client showed.
+    Posted with the offer's `link_ticket` and the version of the `wording` it carried.
     Answers with the same `{key}`.
     """
     serializer_class = AcceptLinkSerializer

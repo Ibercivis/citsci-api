@@ -850,3 +850,36 @@ msgstr ""
 "      <strong>%(inviter)s</strong> hat Sie eingeladen, dem Projekt "
 "<strong>%(name)s</strong> als Administrator beizutreten.\n"
 "    "
+
+#: users/account_link.py
+msgid "¿Vincular tu cuenta de Geonity?"
+msgstr "Dein Geonity-Konto verknüpfen?"
+
+#: users/account_link.py
+#, python-format
+msgid "Ya hay una cuenta de Geonity con %(email)s. Vincúlala a tu cuenta de Ibercivis para entrar en ella así a partir de ahora, con todos sus proyectos y observaciones."
+msgstr "Ein Geonity-Konto verwendet %(email)s bereits. Verknüpfe es mit deinem Ibercivis-Konto, um dich ab jetzt so darin anzumelden, mit allen seinen Projekten und Beobachtungen."
+
+#: users/account_link.py
+msgid "Al vincularla aceptas las condiciones de uso y la política de privacidad de Geonity:"
+msgstr "Mit der Verknüpfung akzeptierst du die Nutzungsbedingungen und die Datenschutzerklärung von Geonity:"
+
+#: users/account_link.py
+msgid "Si no aceptas, no cambia nada: no inicias sesión, esa cuenta queda como está y no se crea una segunda."
+msgstr "Wenn du ablehnst, ändert sich nichts: Du wirst nicht angemeldet, das Konto bleibt, wie es ist, und es wird kein zweites angelegt."
+
+#: users/account_link.py
+msgid "Vincular mi cuenta"
+msgstr "Mein Konto verknüpfen"
+
+#: users/account_link.py
+msgid "No, gracias"
+msgstr "Nein, danke"
+
+#: users/account_link.py
+msgid "Ya hay una cuenta de Geonity con esta dirección de correo, pero no se puede vincular a tu cuenta de Ibercivis sin revisarla antes, y no se ha creado otra. Escribe a info@ibercivis.es para que la revisen."
+msgstr "Ein Geonity-Konto verwendet diese E-Mail-Adresse bereits, kann aber erst nach einer Prüfung mit deinem Ibercivis-Konto verknüpft werden, und es wurde kein zweites angelegt. Schreib an info@ibercivis.es, damit es geprüft wird."
+
+#: users/account_link.py
+msgid "Ya hay una cuenta de Geonity con esta dirección de correo, así que no se ha creado otra. Inicia sesión con esa dirección y su contraseña."
+msgstr "Ein Geonity-Konto verwendet diese E-Mail-Adresse bereits, daher wurde kein zweites angelegt. Melde dich mit dieser Adresse und ihrem Passwort an."

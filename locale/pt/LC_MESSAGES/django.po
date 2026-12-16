@@ -829,3 +829,36 @@ msgstr ""
 "      <strong>%(inviter)s</strong> convidou-o para entrar no projeto "
 "<strong>%(name)s</strong> como administrador.\n"
 "    "
+
+#: users/account_link.py
+msgid "¿Vincular tu cuenta de Geonity?"
+msgstr "Associar a sua conta Geonity?"
+
+#: users/account_link.py
+#, python-format
+msgid "Ya hay una cuenta de Geonity con %(email)s. Vincúlala a tu cuenta de Ibercivis para entrar en ella así a partir de ahora, con todos sus proyectos y observaciones."
+msgstr "Já existe uma conta Geonity com %(email)s. Associe-a à sua conta Ibercivis para passar a entrar nela desta forma, com todos os seus projetos e observações."
+
+#: users/account_link.py
+msgid "Al vincularla aceptas las condiciones de uso y la política de privacidad de Geonity:"
+msgstr "Ao associá-la, aceita os termos de utilização e a política de privacidade da Geonity:"
+
+#: users/account_link.py
+msgid "Si no aceptas, no cambia nada: no inicias sesión, esa cuenta queda como está y no se crea una segunda."
+msgstr "Se recusar, nada muda: não inicia sessão, essa conta fica como está e não é criada uma segunda."
+
+#: users/account_link.py
+msgid "Vincular mi cuenta"
+msgstr "Associar a minha conta"
+
+#: users/account_link.py
+msgid "No, gracias"
+msgstr "Não, obrigado"
+
+#: users/account_link.py
+msgid "Ya hay una cuenta de Geonity con esta dirección de correo, pero no se puede vincular a tu cuenta de Ibercivis sin revisarla antes, y no se ha creado otra. Escribe a info@ibercivis.es para que la revisen."
+msgstr "Já existe uma conta Geonity com este endereço de email, mas não pode ser associada à sua conta Ibercivis sem ser revista primeiro, e não foi criada outra. Escreva para info@ibercivis.es para que seja revista."
+
+#: users/account_link.py
+msgid "Ya hay una cuenta de Geonity con esta dirección de correo, así que no se ha creado otra. Inicia sesión con esa dirección y su contraseña."
+msgstr "Já existe uma conta Geonity com este endereço de email, por isso não foi criada outra. Inicie sessão com esse endereço e a respetiva palavra-passe."

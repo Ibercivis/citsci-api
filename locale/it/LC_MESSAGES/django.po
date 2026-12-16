@@ -839,3 +839,36 @@ msgstr ""
 "      <strong>%(inviter)s</strong> ti ha invitato a unirti al progetto "
 "<strong>%(name)s</strong> come amministratore.\n"
 "    "
+
+#: users/account_link.py
+msgid "¿Vincular tu cuenta de Geonity?"
+msgstr "Collegare il tuo account Geonity?"
+
+#: users/account_link.py
+#, python-format
+msgid "Ya hay una cuenta de Geonity con %(email)s. Vincúlala a tu cuenta de Ibercivis para entrar en ella así a partir de ahora, con todos sus proyectos y observaciones."
+msgstr "Un account Geonity usa già %(email)s. Collegalo al tuo account Ibercivis per accedervi così d'ora in poi, con tutti i suoi progetti e le sue osservazioni."
+
+#: users/account_link.py
+msgid "Al vincularla aceptas las condiciones de uso y la política de privacidad de Geonity:"
+msgstr "Collegandolo accetti i termini di utilizzo e l'informativa sulla privacy di Geonity:"
+
+#: users/account_link.py
+msgid "Si no aceptas, no cambia nada: no inicias sesión, esa cuenta queda como está y no se crea una segunda."
+msgstr "Se rifiuti non cambia nulla: non accedi, quell'account resta com'è e non ne viene creato un secondo."
+
+#: users/account_link.py
+msgid "Vincular mi cuenta"
+msgstr "Collega il mio account"
+
+#: users/account_link.py
+msgid "No, gracias"
+msgstr "No, grazie"
+
+#: users/account_link.py
+msgid "Ya hay una cuenta de Geonity con esta dirección de correo, pero no se puede vincular a tu cuenta de Ibercivis sin revisarla antes, y no se ha creado otra. Escribe a info@ibercivis.es para que la revisen."
+msgstr "Esiste già un account Geonity con questo indirizzo email, ma non può essere collegato al tuo account Ibercivis senza prima essere verificato, e non ne è stato creato un altro. Scrivi a info@ibercivis.es per farlo verificare."
+
+#: users/account_link.py
+msgid "Ya hay una cuenta de Geonity con esta dirección de correo, así que no se ha creado otra. Inicia sesión con esa dirección y su contraseña."
+msgstr "Esiste già un account Geonity con questo indirizzo email, quindi non ne è stato creato un altro. Accedi con quell'indirizzo e la sua password."

@@ -825,3 +825,36 @@ msgstr ""
 "      <strong>%(inviter)s</strong> has invited you to join the project "
 "<strong>%(name)s</strong> as an administrator.\n"
 "    "
+
+#: users/account_link.py
+msgid "¿Vincular tu cuenta de Geonity?"
+msgstr "Link your Geonity account?"
+
+#: users/account_link.py
+#, python-format
+msgid "Ya hay una cuenta de Geonity con %(email)s. Vincúlala a tu cuenta de Ibercivis para entrar en ella así a partir de ahora, con todos sus proyectos y observaciones."
+msgstr "A Geonity account already uses %(email)s. Link it to your Ibercivis account to sign in to it this way from now on, with all its projects and observations."
+
+#: users/account_link.py
+msgid "Al vincularla aceptas las condiciones de uso y la política de privacidad de Geonity:"
+msgstr "By linking, you accept Geonity's terms of use and privacy policy:"
+
+#: users/account_link.py
+msgid "Si no aceptas, no cambia nada: no inicias sesión, esa cuenta queda como está y no se crea una segunda."
+msgstr "If you decline, nothing changes: you are not signed in, that account stays as it is, and no second account is created."
+
+#: users/account_link.py
+msgid "Vincular mi cuenta"
+msgstr "Link my account"
+
+#: users/account_link.py
+msgid "No, gracias"
+msgstr "No, thanks"
+
+#: users/account_link.py
+msgid "Ya hay una cuenta de Geonity con esta dirección de correo, pero no se puede vincular a tu cuenta de Ibercivis sin revisarla antes, y no se ha creado otra. Escribe a info@ibercivis.es para que la revisen."
+msgstr "A Geonity account already uses this email address, but it cannot be linked to your Ibercivis account until it has been reviewed, and no second one was created. Write to info@ibercivis.es to have it reviewed."
+
+#: users/account_link.py
+msgid "Ya hay una cuenta de Geonity con esta dirección de correo, así que no se ha creado otra. Inicia sesión con esa dirección y su contraseña."
+msgstr "A Geonity account already uses this email address, so no second one was created. Sign in with that address and its password instead."
