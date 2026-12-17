@@ -42,15 +42,23 @@ class CustomEmailAddressAdmin(EmailAddressAdmin):
     date_joined.short_description = 'Fecha de registro'
     date_joined.admin_order_field = 'user__date_joined'
 
-    # Read-only, and nothing added, with IBERCIVIS_ACCOUNT_ONLY on, as on the user form above.
+    # Read-only, nothing added and nothing marked confirmed, with IBERCIVIS_ACCOUNT_ONLY on,
+    # as on the user form above. The check before an existing account is offered reads
+    # `verified`, so that field is read-only too.
     def get_readonly_fields(self, request, obj=None):
         readonly = super().get_readonly_fields(request, obj)
         if settings.IBERCIVIS_ACCOUNT_ONLY:
-            readonly = (*readonly, 'email', 'user')
+            readonly = (*readonly, 'email', 'user', 'verified', 'primary')
         return readonly
 
     def has_add_permission(self, request):
         return not settings.IBERCIVIS_ACCOUNT_ONLY and super().has_add_permission(request)
+
+    def get_actions(self, request):
+        actions = super().get_actions(request)
+        if settings.IBERCIVIS_ACCOUNT_ONLY:
+            actions.pop('make_verified', None)
+        return actions
 
 
 admin.site.unregister(EmailAddress)

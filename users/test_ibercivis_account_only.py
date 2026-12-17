@@ -97,13 +97,26 @@ class TheAddressInTheAdmin(TestCase):
     @override_settings(IBERCIVIS_ACCOUNT_ONLY=True)
     def test_with_the_setting_on_allauth_s_address_is_read_only(self):
         url = f'/admin/account/emailaddress/{self.address.pk}/change/'
-        self.assertFalse(self.editable(url, 'email'))
-        self.assertFalse(self.editable(url, 'user'))
+        for field in ('email', 'user', 'verified', 'primary'):
+            self.assertFalse(self.editable(url, field), field)
 
         self.change_allauth_s_address()
 
         self.address.refresh_from_db()
         self.assertEqual((self.address.email, self.address.user), ('veteran@geonity.invalid', self.user))
+
+    def actions(self):
+        return self.client.get('/admin/account/emailaddress/').context['action_form'].fields['action'].choices
+
+    @override_settings(IBERCIVIS_ACCOUNT_ONLY=True)
+    def test_with_the_setting_on_staff_cannot_mark_an_address_confirmed(self):
+        # The check before an existing account is offered reads `verified`.
+        self.assertNotIn('make_verified', dict(self.actions()))
+
+    @override_settings(IBERCIVIS_ACCOUNT_ONLY=False)
+    def test_with_the_setting_off_staff_mark_an_address_confirmed_as_before(self):
+        self.assertIn('make_verified', dict(self.actions()))
+        self.assertTrue(self.editable(f'/admin/account/emailaddress/{self.address.pk}/change/', 'verified'))
 
     @override_settings(IBERCIVIS_ACCOUNT_ONLY=True)
     def test_with_the_setting_on_staff_add_no_address(self):

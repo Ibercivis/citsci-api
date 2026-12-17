@@ -208,8 +208,8 @@ Ibercivis account is meant to be the only way into this site. Today it turns on 
 makes the Ibercivis account the only place where a person changes their email address:
 
 - allauth's `/accounts/email/` answers 403 with the code `ibercivis_account_only`.
-- In the Django admin, the address is read-only on the user form and on allauth's email addresses,
-  and staff cannot add an address.
+- In the Django admin, the address is read-only on the user form and on allauth's email addresses.
+  Staff cannot add an address or mark one confirmed.
 - Each Ibercivis sign-in copies the address in the ID token onto the account. It changes nothing,
   and writes a warning to the `geonity` log, when another account has that address in any letter
   case, or when the ID token does not say that the service confirmed it.
