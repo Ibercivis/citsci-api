@@ -10,6 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/4.1/ref/settings/
 """
 
+from datetime import timedelta
 from pathlib import Path
 
 import environ
@@ -233,6 +234,14 @@ SPECTACULAR_SETTINGS = {
     'VERSION': '1.0.0',
     'SERVE_INCLUDE_SCHEMA': False,
 }
+
+# How long a sign-in token lasts; users/authentication.py holds the rule. A browser's
+# token ends this long after the sign-in: ten hours, the longest a session at the
+# Ibercivis sign-in service lasts, so a browser left signed in here is signed out no
+# later than it would be there.
+SIGN_IN_TOKEN_BROWSER_LIFETIME = timedelta(hours=10)
+# A phone's token ends after this long without use: a phone is its owner's own, not a shared computer.
+SIGN_IN_TOKEN_PHONE_IDLE_LIFETIME = timedelta(days=30)
 
 REST_AUTH = {
     'PASSWORD_RESET_SERIALIZER': 'dj_rest_auth.serializers.PasswordResetSerializer',

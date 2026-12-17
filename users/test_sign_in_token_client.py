@@ -62,23 +62,32 @@ class PasswordSignIn(TestCase):
         self.assertEqual(client_of(self.sign_in()), BROWSER)
 
 
+def google_answers(case):
+    """Google, as far as a sign-in with an access token reaches it, for one test case."""
+    SocialApp.objects.create(provider='google', name='Google', client_id='geonity', secret='x')
+    # Whichever userinfo address allauth asks, it is answered here and nothing leaves.
+    google = responses.RequestsMock(assert_all_requests_are_fired=False)
+    google.start()
+    case.addCleanup(google.stop)
+    case.addCleanup(google.reset)
+    google.get(re.compile(r'https://(www|openidconnect)\.googleapis\.com/.*userinfo.*'), json={
+        'id': '1234567890', 'sub': '1234567890', 'email': 'volunteer@geonity.invalid',
+        'verified_email': True, 'email_verified': True, 'name': 'Volunteer',
+    })
+
+
+def google_sign_in(**headers):
+    return APIClient().post(
+        GOOGLE_SIGN_IN, {'access_token': 'a-google-access-token'}, format='json', **headers,
+    )
+
+
 class GoogleSignIn(TestCase):
     def setUp(self):
-        SocialApp.objects.create(provider='google', name='Google', client_id='geonity', secret='x')
-        # Whichever userinfo address allauth asks, it is answered here and nothing leaves.
-        self.google = responses.RequestsMock(assert_all_requests_are_fired=False)
-        self.google.start()
-        self.addCleanup(self.google.stop)
-        self.addCleanup(self.google.reset)
-        self.google.get(re.compile(r'https://(www|openidconnect)\.googleapis\.com/.*userinfo.*'), json={
-            'id': '1234567890', 'sub': '1234567890', 'email': 'volunteer@geonity.invalid',
-            'verified_email': True, 'email_verified': True, 'name': 'Volunteer',
-        })
+        google_answers(self)
 
     def sign_in(self, **headers):
-        response = APIClient().post(
-            GOOGLE_SIGN_IN, {'access_token': 'a-google-access-token'}, format='json', **headers,
-        )
+        response = google_sign_in(**headers)
         self.assertEqual(response.status_code, 200, response.content)
         return response
 
