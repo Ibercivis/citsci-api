@@ -204,10 +204,21 @@ a placeholder** until the wording shared by the Ibercivis sites is agreed.
 the stores cannot be updated, so nothing it checks is removed or renamed.
 
 **The name `IBERCIVIS_ACCOUNT_ONLY` says what the setting is for, not what it does today.** On, an
-Ibercivis account is meant to be the only way into this site. Today it turns on only the link: the
-password sign-in, registration and the Google sign-in stay open. Closing them will read this same
-setting, so the day this site's own sign-in closes needs one change. CitSciSort and OpenRed use the
-same name for the same purpose.
+Ibercivis account is meant to be the only way into this site. Today it turns on the link, and it
+makes the Ibercivis account the only place where a person changes their email address:
+
+- allauth's `/accounts/email/` answers 403 with the code `ibercivis_account_only`.
+- In the Django admin, the address is read-only on the user form and on allauth's email addresses,
+  and staff cannot add an address.
+- Each Ibercivis sign-in copies the address in the ID token onto the account. It changes nothing,
+  and writes a warning to the `geonity` log, when another account has that address in any letter
+  case, or when the ID token does not say that the service confirmed it.
+- `/api/users/authentication/user/` answers `ibercivis_account_only: true`. The web app's profile
+  page then shows the address read-only, with a link to the Ibercivis account.
+
+The password sign-in, registration and the Google sign-in stay open. Closing them will read this
+same setting, so the day this site's own sign-in closes needs one change. CitSciSort and OpenRed use
+the same name for the same purpose.
 
 **Leave the setting off outside local testing.** Nobody turns it on in production before this
 site's own ways in are closed. That happens on the day the Ibercivis sites close their own sign-ins
