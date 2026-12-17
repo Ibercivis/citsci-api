@@ -41,7 +41,7 @@ class WhatTheMobileAppReads(SignInCase):
         [message] = response.json()['email']
         self.assertIsInstance(message, str)
 
-    @override_settings(IBERCIVIS_ACCOUNT_LINKING=True)
+    @override_settings(IBERCIVIS_ACCOUNT_ONLY=True)
     def test_an_address_refused_with_linking_on_answers_the_same_way(self):
         self.an_account_at_the_address(confirmed=False)
 
@@ -51,7 +51,7 @@ class WhatTheMobileAppReads(SignInCase):
         [message] = response.json()['email']
         self.assertIsInstance(message, str)
 
-    @override_settings(IBERCIVIS_ACCOUNT_LINKING=True)
+    @override_settings(IBERCIVIS_ACCOUNT_ONLY=True)
     def test_an_offer_answers_202_with_a_ticket_the_address_and_the_text(self):
         self.an_account_at_the_address()
 
@@ -65,7 +65,7 @@ class WhatTheMobileAppReads(SignInCase):
         for field in WORDING_FIELDS:
             self.assertIsInstance(offer['wording'][field], str, field)
 
-    @override_settings(IBERCIVIS_ACCOUNT_LINKING=True)
+    @override_settings(IBERCIVIS_ACCOUNT_ONLY=True)
     def test_accepting_with_the_ticket_and_the_version_answers_200_with_a_key(self):
         self.an_account_at_the_address()
         offer = self.sign_in_from_the_app().json()
@@ -78,7 +78,7 @@ class WhatTheMobileAppReads(SignInCase):
         self.assertEqual(response.status_code, 200, response.content)
         self.assertIsInstance(response.json()['key'], str)
 
-    @override_settings(IBERCIVIS_ACCOUNT_LINKING=True)
+    @override_settings(IBERCIVIS_ACCOUNT_ONLY=True)
     def test_a_refused_acceptance_answers_400_without_a_key(self):
         self.an_account_at_the_address()
         offer = self.sign_in_from_the_app().json()

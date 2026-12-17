@@ -272,7 +272,7 @@ class TheAccountItCreates(SignInCase):
         self.assertEqual(User.objects.count(), 1)
 
 
-@override_settings(IBERCIVIS_ACCOUNT_LINKING=False)
+@override_settings(IBERCIVIS_ACCOUNT_ONLY=False)
 class AnAddressAlreadyInUse(SignInCase):
     """Somebody who already signs in here with a password, arriving with the same address,
     while linking is off.
@@ -319,7 +319,7 @@ class AnAddressAlreadyInUse(SignInCase):
 LINK = '/api/users/auth/ibercivis/link/'
 
 
-@override_settings(IBERCIVIS_ACCOUNT_LINKING=True)
+@override_settings(IBERCIVIS_ACCOUNT_ONLY=True)
 class LinkingAnAccountThatAlreadyHoldsTheAddress(SignInCase):
     """Somebody who already has an account here, arriving with its confirmed address.
 
@@ -492,7 +492,7 @@ class LinkingAnAccountThatAlreadyHoldsTheAddress(SignInCase):
         self.assertEqual(response.status_code, 400, response.content)
         self.assertEqual(SocialAccount.objects.get().uid, IBERCIVIS_ACCOUNT_ID)
 
-    @override_settings(IBERCIVIS_ACCOUNT_LINKING=False)
+    @override_settings(IBERCIVIS_ACCOUNT_ONLY=False)
     def test_with_linking_off_the_arrival_is_refused_as_before(self):
         response = self.sign_in()
 
@@ -531,9 +531,9 @@ class LinkingAnAccountThatAlreadyHoldsTheAddress(SignInCase):
 
         self.assert_refused(self.accept(offer))
 
-    @override_settings(IBERCIVIS_ACCOUNT_LINKING=False)
+    @override_settings(IBERCIVIS_ACCOUNT_ONLY=False)
     def test_an_offer_answered_after_linking_was_switched_off_is_refused(self):
-        with override_settings(IBERCIVIS_ACCOUNT_LINKING=True):
+        with override_settings(IBERCIVIS_ACCOUNT_ONLY=True):
             offer = self.offer()
 
         self.assert_refused(self.accept(offer))

@@ -321,9 +321,10 @@ IBERCIVIS_ACCOUNT_REDIRECT_URIS = [
 # The name the provider is registered under, and the `provider` of every SocialAccount it creates.
 IBERCIVIS_ACCOUNT_PROVIDER = 'ibercivis'
 
-# What it switches is described in users/account_link.py. Off, accounts already linked keep
-# signing in.
-IBERCIVIS_ACCOUNT_LINKING = env.bool('IBERCIVIS_ACCOUNT_LINKING', default=False)
+# Named for what it is meant to do: leave an Ibercivis account as the only way in. What it turns on
+# today, and when to turn it on, is in LOCAL-DEV.md, "An account that already exists". Off,
+# accounts already linked keep signing in.
+IBERCIVIS_ACCOUNT_ONLY = env.bool('IBERCIVIS_ACCOUNT_ONLY', default=False)
 
 # What these four declare, and what is refused, is in users/ibercivis_account_settings.py,
 # which the tests call directly.

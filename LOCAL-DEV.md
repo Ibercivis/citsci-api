@@ -135,7 +135,7 @@ second way in, next to the email and password, and it is off unless these are se
 | `IBERCIVIS_ACCOUNT_CLIENT_ID`, `IBERCIVIS_ACCOUNT_CLIENT_SECRET` | This API's client at the service. |
 | `IBERCIVIS_ACCOUNT_REDIRECT_URI` | The web app's callback page, `<web app>/auth/ibercivis/callback`. |
 | `IBERCIVIS_ACCOUNT_MOBILE_REDIRECT_URI` | The mobile app's callback, a custom scheme on its own name: `es.ibercivis.geonity:/oauth2redirect`. Unset where there is no mobile app to serve. |
-| `IBERCIVIS_ACCOUNT_LINKING` | Off by default. "An account that already exists" below says what `True` does. |
+| `IBERCIVIS_ACCOUNT_ONLY` | Off by default. "An account that already exists" below says what `True` does today. |
 
 The web app sends the person to the service and comes back to its callback page with an
 authorization code. It posts that code, with the PKCE verifier it kept, to
@@ -171,7 +171,7 @@ What an account created this way is:
 
 ### An account that already exists
 
-With `IBERCIVIS_ACCOUNT_LINKING` off, an arrival at an address an account here already holds is
+With `IBERCIVIS_ACCOUNT_ONLY` off, an arrival at an address an account here already holds is
 refused with 400 under `email`, and that account keeps signing in as before. The message says to
 sign in with the password instead.
 
@@ -187,9 +187,10 @@ The link is offered only when exactly one account holds the address, compared wi
 letter case, in both `auth_user` and allauth's `account_emailaddress`, and the ID token says the
 service confirmed it (`email_verified`). That account must be active, must have confirmed the
 address, and must not already have an Ibercivis account. Otherwise the arrival is refused under
-`email`, as with the switch off. Its message then gives info@ibercivis.es to ask for a review
-instead of a password: the switch goes on when the password sign-in closes. Every condition is checked again when the answer arrives. An offer
-lasts five minutes and links once. It is encrypted with a key derived from `SECRET_KEY`.
+`email`, as with the setting off. Its message then gives info@ibercivis.es to ask for a review
+instead of a password: the setting goes on when the password sign-in closes. Every condition is
+checked again when the answer arrives. An offer lasts five minutes and links once. It is encrypted
+with a key derived from `SECRET_KEY`.
 
 The offer's `wording` is the step's text in the request's language: `version`, `title`, `body`,
 `terms`, `decline_note`, `accept` and `decline`. Both clients show it as it comes and add the links
@@ -202,9 +203,16 @@ a placeholder** until the wording shared by the Ibercivis sites is agreed.
 `users/test_mobile_app_contract.py` holds what the mobile app reads from these answers. A build in
 the stores cannot be updated, so nothing it checks is removed or renamed.
 
-**Leave the switch off outside local testing** until the Ibercivis sites close their own sign-ins
-together and leave only this one. Turning it off again stops new links. An account already linked
-keeps signing in through Ibercivis.
+**The name `IBERCIVIS_ACCOUNT_ONLY` says what the setting is for, not what it does today.** On, an
+Ibercivis account is meant to be the only way into this site. Today it turns on only the link: the
+password sign-in, registration and the Google sign-in stay open. Closing them will read this same
+setting, so the day this site's own sign-in closes needs one change. CitSciSort and OpenRed use the
+same name for the same purpose.
+
+**Leave the setting off outside local testing.** Nobody turns it on in production before this
+site's own ways in are closed. That happens on the day the Ibercivis sites close their own sign-ins
+together. Turning it off again stops new links. An account already linked keeps signing in through
+Ibercivis.
 
 To try it locally, sign in with an Ibercivis account at the address of a seeded account. The seeded
 accounts have confirmed addresses.

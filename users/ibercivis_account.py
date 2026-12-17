@@ -27,7 +27,7 @@ neither does on its own, and nothing more:
   sign-in keeps the address to visit, ID token included, against the API token
   it answers with, and the sign-out with that token answers with the address.
 * an arrival at an address an account here already holds is either refused or,
-  with `IBERCIVIS_ACCOUNT_LINKING` on, offered the link to that account.
+  with `IBERCIVIS_ACCOUNT_ONLY` on, offered the link to that account.
   dj-rest-auth refuses it outright, so the decision is taken here, before allauth
   signs anybody in. `users/account_link.py` has the rest.
 """
