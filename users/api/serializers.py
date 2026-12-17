@@ -212,8 +212,8 @@ class UserDetailsSerializer(serializers.ModelSerializer):
         account = user.socialaccount_set.filter(provider=settings.IBERCIVIS_ACCOUNT_PROVIDER).first()
         return account.uid if account else None
 
-    # IBERCIVIS_ACCOUNT_ONLY, the same for every user. On, the web app shows the address
-    # read-only, with a link to the Ibercivis account where it is changed.
+    # IBERCIVIS_ACCOUNT_ONLY, the same for every user. LOCAL-DEV.md says what the web app does
+    # with it.
     ibercivis_account_only = serializers.SerializerMethodField()
 
     def get_ibercivis_account_only(self, user):

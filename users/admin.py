@@ -20,8 +20,7 @@ class CustomUserAdmin(UserAdmin):
     fecha_registro.admin_order_field = 'date_joined'
 
     def get_readonly_fields(self, request, obj=None):
-        # With IBERCIVIS_ACCOUNT_ONLY on, the address is changed in the Ibercivis account, and
-        # each sign-in copies it here (users/ibercivis_account_only.py).
+        # Read-only with IBERCIVIS_ACCOUNT_ONLY on: users/ibercivis_account_only.py says why.
         readonly = super().get_readonly_fields(request, obj)
         if settings.IBERCIVIS_ACCOUNT_ONLY:
             readonly = (*readonly, 'email')
@@ -43,8 +42,7 @@ class CustomEmailAddressAdmin(EmailAddressAdmin):
     date_joined.short_description = 'Fecha de registro'
     date_joined.admin_order_field = 'user__date_joined'
 
-    # With IBERCIVIS_ACCOUNT_ONLY on, an address is not given to an account here, as on the user
-    # form above.
+    # Read-only, and nothing added, with IBERCIVIS_ACCOUNT_ONLY on, as on the user form above.
     def get_readonly_fields(self, request, obj=None):
         readonly = super().get_readonly_fields(request, obj)
         if settings.IBERCIVIS_ACCOUNT_ONLY:

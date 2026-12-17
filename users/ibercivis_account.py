@@ -250,7 +250,7 @@ class IbercivisAccountLoginView(SocialLoginView):
         # The web app's sign-in only: the mobile app does not sign out at the service.
         if self.sign_in_client == SignInToken.Client.BROWSER and self.serializer.sign_out_url:
             IbercivisAccountSignOut.objects.create(token=self.token, url=self.serializer.sign_out_url)
-        # None after a link, which the account's own address allowed.
+        # No claims after a link: the link needs the address the account already has.
         if settings.IBERCIVIS_ACCOUNT_ONLY and self.serializer.claims:
             copy_address(self.user, self.serializer.claims)
 

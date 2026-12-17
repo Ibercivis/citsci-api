@@ -4,11 +4,11 @@ With the setting on, every route in `CLOSED` answers 403 with the code
 `ibercivis_account_only`. With it off, each one works as it did.
 
 Today the setting closes the routes that change the email address of an
-account. The address is then the one of the Ibercivis account: it is changed
-there, and each sign-in copies it here (`users/ibercivis_account.py`). The API's
-own forms already show the address read-only, and the Django admin shows it
-read-only too (`users/admin.py`). The other ways in, such as the password
-sign-in and registration, are not closed yet.
+account, because the address is then the Ibercivis account's
+(`copy_address` in `users/ibercivis_account.py`). The API's own forms already
+show the address read-only, and the Django admin shows it read-only too
+(`users/admin.py`). The other ways in, such as the password sign-in and
+registration, are not closed yet.
 """
 from django.conf import settings
 from django.http import JsonResponse
