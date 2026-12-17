@@ -150,6 +150,7 @@ class AcceptLinkSerializer(serializers.Serializer):
 
     # Read by `IbercivisAccountLoginView.login`, as on a sign-in.
     sign_out_url = None
+    claims = None
     # Read by `AcceptIbercivisAccountLinkView.sign_in_client`.
     client = None
 

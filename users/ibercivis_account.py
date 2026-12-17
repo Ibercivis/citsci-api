@@ -30,16 +30,22 @@ neither does on its own, and nothing more:
   with `IBERCIVIS_ACCOUNT_ONLY` on, offered the link to that account.
   dj-rest-auth refuses it outright, so the decision is taken here, before allauth
   signs anybody in. `users/account_link.py` has the rest.
+* with `IBERCIVIS_ACCOUNT_ONLY` on, the address is changed in the Ibercivis
+  account and nowhere here, so each sign-in copies it onto the account it signs
+  in to. allauth copies it only when it creates the account.
 """
 import functools
+import logging
 from urllib.parse import urlencode, urlsplit
 
+from allauth.account.models import EmailAddress
 from allauth.socialaccount.models import SocialAccount, SocialApp
 from allauth.socialaccount.providers.oauth2.client import OAuth2Client, OAuth2Error
 from allauth.socialaccount.providers.openid_connect.views import OpenIDConnectOAuth2Adapter
 from dj_rest_auth.registration.serializers import SocialLoginSerializer
 from dj_rest_auth.registration.views import SocialLoginView
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
 from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
@@ -52,6 +58,7 @@ from users.account_link import (
 from users.api.views import LogoutView
 from users.models import IbercivisAccountSignOut, SignInToken
 
+logger = logging.getLogger('geonity')
 
 # The ID token claims kept on the SocialAccount. `sub` is its uid, `email` and
 # `email_verified` make its address; `voperson_id` is the same identifier,
@@ -88,6 +95,53 @@ def build_sign_out_url(end_session_endpoint, id_token):
     })
 
 
+def copy_address(user, claims):
+    """Gives `user` the address in `claims`, when the service confirmed it and no other
+    account here has it in any letter case. Otherwise changes nothing and writes a log line.
+
+    allauth's rows for the account follow: the old address's row goes, and the new one is the
+    main one and confirmed, as on an account the sign-in creates. The local check before a link
+    (`users/account_link.py`) reads those rows.
+    """
+    email = claims.get('email')
+    if not email or email.lower() == user.email.lower():
+        return
+    if claims.get('email_verified') is not True:
+        logger.warning(
+            'Ibercivis sign-in: the address of user %s was not changed, because the Ibercivis '
+            'account did not say it was confirmed', user.pk,
+        )
+        return
+    holder = (
+        get_user_model().objects.filter(email__iexact=email).exclude(pk=user.pk)
+        .values_list('pk', flat=True).first()
+        or EmailAddress.objects.filter(email__iexact=email).exclude(user=user)
+        .values_list('user_id', flat=True).first()
+    )
+    if holder:
+        logger.warning(
+            'Ibercivis sign-in: the address of user %s was not changed, because user %s already '
+            'has it', user.pk, holder,
+        )
+        return
+    try:
+        with transaction.atomic():
+            addresses = EmailAddress.objects.filter(user=user)
+            addresses.filter(email__iexact=user.email).delete()
+            addresses.filter(primary=True).update(primary=False)
+            row = addresses.filter(email__iexact=email).first() or EmailAddress(user=user)
+            row.email, row.verified, row.primary = email, True, True
+            row.save()
+            user.email = email
+            user.save(update_fields=['email'])
+    except IntegrityError:
+        # Another account took the address at the same moment.
+        logger.warning(
+            'Ibercivis sign-in: the address of user %s was not changed, because another account '
+            'took it during the sign-in', user.pk,
+        )
+
+
 class VerifierForwardingClient(OAuth2Client):
     def __init__(self, *args, code_verifier, **kwargs):
         super().__init__(*args, **kwargs)
@@ -122,27 +176,29 @@ class IbercivisAccountLoginSerializer(SocialLoginSerializer):
     # Set while the code is redeemed, when the service's discovery document is already in hand,
     # so that signing out needs nothing from the service.
     sign_out_url = None
+    # The claims `IbercivisAccountAdapter` kept, set at the same moment. Read by
+    # `IbercivisAccountLoginView.login`.
+    claims = None
 
     def get_social_login(self, adapter, app, token, response):
         login = super().get_social_login(adapter, app, token, response)
         end_session_endpoint = adapter.openid_config.get('end_session_endpoint')
         if end_session_endpoint and response.get('id_token'):
             self.sign_out_url = build_sign_out_url(end_session_endpoint, response['id_token'])
+        self.claims = login.account.extra_data['id_token']
 
         known = SocialAccount.objects.filter(
             provider=settings.IBERCIVIS_ACCOUNT_PROVIDER, uid=login.account.uid,
         ).exists()
         if not known:
-            # The claims `IbercivisAccountAdapter` kept, and nothing else.
-            claims = login.account.extra_data['id_token']
-            user = account_to_link(claims)
+            user = account_to_link(self.claims)
             if user:
                 # The offer remembers which client this is, because the answer to it names no
                 # callback. The sign-out is kept in it only for the web app, as
                 # `IbercivisAccountLoginView.login` keeps it.
                 client = self.context['view'].sign_in_client
                 web = client == SignInToken.Client.BROWSER
-                raise LinkOffered(user, claims, self.sign_out_url if web else None, client)
+                raise LinkOffered(user, self.claims, self.sign_out_url if web else None, client)
         return login
 
     def validate(self, attrs):
@@ -194,6 +250,9 @@ class IbercivisAccountLoginView(SocialLoginView):
         # The web app's sign-in only: the mobile app does not sign out at the service.
         if self.sign_in_client == SignInToken.Client.BROWSER and self.serializer.sign_out_url:
             IbercivisAccountSignOut.objects.create(token=self.token, url=self.serializer.sign_out_url)
+        # None after a link, which the account's own address allowed.
+        if settings.IBERCIVIS_ACCOUNT_ONLY and self.serializer.claims:
+            copy_address(self.user, self.serializer.claims)
 
     def post(self, request, *args, **kwargs):
         try:

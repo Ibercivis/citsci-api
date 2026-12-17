@@ -273,6 +273,93 @@ class TheAccountItCreates(SignInCase):
         self.assertEqual(User.objects.count(), 1)
 
 
+class TheAddressAtEachSignIn(SignInCase):
+    """With `IBERCIVIS_ACCOUNT_ONLY` on, the address is the Ibercivis account's: each sign-in
+    copies it onto the account it lands on.
+    """
+
+    def setUp(self):
+        super().setUp()
+        response = self.sign_in()
+        self.assertEqual(response.status_code, 200, response.content)
+        self.user = User.objects.get(email=SAYS['email'])
+
+    def addresses(self):
+        return list(EmailAddress.objects.filter(user=self.user).values_list('email', 'verified', 'primary'))
+
+    @override_settings(IBERCIVIS_ACCOUNT_ONLY=True)
+    def test_a_new_address_is_copied_onto_the_account(self):
+        response = self.sign_in(an_id_token(email='renamed@geonity.invalid'))
+
+        self.assertEqual(response.status_code, 200, response.content)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.email, 'renamed@geonity.invalid')
+        self.assertEqual(self.addresses(), [('renamed@geonity.invalid', True, True)])
+
+    @override_settings(IBERCIVIS_ACCOUNT_ONLY=True)
+    def test_the_copied_address_signs_in_to_nothing_else(self):
+        # The old address is no longer this account's, so somebody who arrives with it later
+        # gets an account of their own.
+        self.sign_in(an_id_token(email='renamed@geonity.invalid'))
+
+        response = self.sign_in(an_id_token(sub='another-person', email=SAYS['email']))
+
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(User.objects.count(), 2)
+
+    @override_settings(IBERCIVIS_ACCOUNT_ONLY=False)
+    def test_with_the_setting_off_the_address_stays_as_it_was(self):
+        self.sign_in(an_id_token(email='renamed@geonity.invalid'))
+
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.email, SAYS['email'])
+        self.assertEqual(self.addresses(), [(SAYS['email'], True, True)])
+
+    @override_settings(IBERCIVIS_ACCOUNT_ONLY=True)
+    def test_the_same_address_in_other_letter_case_changes_nothing(self):
+        self.sign_in(an_id_token(email=SAYS['email'].upper()))
+
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.email, SAYS['email'])
+        self.assertEqual(self.addresses(), [(SAYS['email'], True, True)])
+
+    @override_settings(IBERCIVIS_ACCOUNT_ONLY=True)
+    def test_an_address_another_account_holds_in_any_letter_case_changes_nothing(self):
+        other = User.objects.create_user('veteran', 'Taken@geonity.invalid', 'a-password')
+
+        with self.assertLogs('geonity', 'WARNING') as logged:
+            response = self.sign_in(an_id_token(email='taken@geonity.invalid'))
+
+        self.assertEqual(response.status_code, 200, response.content)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.email, SAYS['email'])
+        self.assertEqual(self.addresses(), [(SAYS['email'], True, True)])
+        [line] = logged.output
+        self.assertIn(f'user {self.user.pk}', line)
+        self.assertIn(f'user {other.pk}', line)
+        self.assertNotIn('taken@', line.lower())
+
+    @override_settings(IBERCIVIS_ACCOUNT_ONLY=True)
+    def test_an_address_another_account_holds_only_in_allauths_table_changes_nothing(self):
+        other = User.objects.create_user('veteran', 'veteran@geonity.invalid', 'a-password')
+        EmailAddress.objects.create(user=other, email='taken@geonity.invalid', verified=False, primary=False)
+
+        with self.assertLogs('geonity', 'WARNING'):
+            self.sign_in(an_id_token(email='taken@geonity.invalid'))
+
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.email, SAYS['email'])
+
+    @override_settings(IBERCIVIS_ACCOUNT_ONLY=True)
+    def test_an_address_the_service_did_not_confirm_changes_nothing(self):
+        with self.assertLogs('geonity', 'WARNING'):
+            self.sign_in(an_id_token(email='renamed@geonity.invalid', email_verified=False))
+
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.email, SAYS['email'])
+        self.assertEqual(self.addresses(), [(SAYS['email'], True, True)])
+
+
 @override_settings(IBERCIVIS_ACCOUNT_ONLY=False)
 class AnAddressAlreadyInUse(SignInCase):
     """Somebody who already signs in here with a password, arriving with the same address,
