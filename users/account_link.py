@@ -6,8 +6,10 @@ answers 202 with an offer instead of a token, and only
 Ibercivis account to the existing one and signs in. The account is not re-keyed:
 its projects, observations, memberships and profile stay where they are.
 
-Off unless `IBERCIVIS_ACCOUNT_LINKING` is set. Off, such an arrival is refused as
-it always was. LOCAL-DEV.md says when it is meant to be switched on.
+Off unless `IBERCIVIS_ACCOUNT_ONLY` is on. Off, such an arrival is refused as
+it always was. That setting is also meant to close this site's other ways in,
+but that is not built yet: today it turns on only the link. LOCAL-DEV.md says
+when it is meant to be turned on.
 
 What the offer carries between the two requests -- which account, the claims the
 service vouched for, where to sign out, the version of the text shown -- travels
@@ -70,10 +72,10 @@ def link_wording(email):
 def address_in_use_message():
     """What to tell somebody whose arrival an account here refuses, in the active language.
 
-    Linking is switched on when the Ibercivis sites close their own sign-ins, so with it on there
-    is no password to go back to: an account still refused needs a person to look at it.
+    `IBERCIVIS_ACCOUNT_ONLY` is turned on when the Ibercivis sites close their own sign-ins, so with
+    it on there is no password to go back to: an account still refused needs a person to look at it.
     """
-    if settings.IBERCIVIS_ACCOUNT_LINKING:
+    if settings.IBERCIVIS_ACCOUNT_ONLY:
         return gettext(
             'Ya hay una cuenta de Geonity con esta dirección de correo, pero no se puede vincular a '
             'tu cuenta de Ibercivis sin revisarla antes, y no se ha creado otra. Escribe a '
@@ -89,19 +91,19 @@ def account_to_link(claims):
     """The one account that may be linked at the address in `claims`, None if no
     account holds it.
 
-    Raises the refusal when an account holds it but cannot be linked: linking is
-    off, the service did not say it confirmed the address, two accounts hold it
-    in any letter case, it was never confirmed on that account, or that account
-    already has an Ibercivis account. Both tables are read, Django's `auth_user`
-    and allauth's `account_emailaddress`, because rows made outside allauth reach
-    only `auth_user.email`.
+    Raises the refusal when an account holds it but cannot be linked:
+    `IBERCIVIS_ACCOUNT_ONLY` is off, the service did not say it confirmed the
+    address, two accounts hold it in any letter case, it was never confirmed on
+    that account, or that account already has an Ibercivis account. Both tables
+    are read, Django's `auth_user` and allauth's `account_emailaddress`, because
+    rows made outside allauth reach only `auth_user.email`.
     """
     email = claims['email']
     users = list(get_user_model().objects.filter(email__iexact=email)[:2])
     addresses = EmailAddress.objects.filter(email__iexact=email)
     if not users and not addresses.exists():
         return None
-    if (not settings.IBERCIVIS_ACCOUNT_LINKING
+    if (not settings.IBERCIVIS_ACCOUNT_ONLY
             or claims.get('email_verified') is not True
             or len(users) != 1):
         raise serializers.ValidationError(ADDRESS_IN_USE)
@@ -150,7 +152,7 @@ class AcceptLinkSerializer(serializers.Serializer):
     sign_out_url = None
 
     def validate(self, attrs):
-        if not settings.IBERCIVIS_ACCOUNT_LINKING:
+        if not settings.IBERCIVIS_ACCOUNT_ONLY:
             raise serializers.ValidationError(ADDRESS_IN_USE)
         try:
             pending = json.loads(
