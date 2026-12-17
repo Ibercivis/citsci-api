@@ -50,7 +50,7 @@ from users.account_link import (
     ADDRESS_IN_USE, AcceptLinkSerializer, LinkOffered, account_to_link, address_in_use_message,
 )
 from users.api.views import LogoutView
-from users.models import IbercivisAccountSignOut
+from users.models import IbercivisAccountSignOut, SignInToken
 
 
 # The ID token claims kept on the SocialAccount. `sub` is its uid, `email` and
@@ -170,6 +170,15 @@ class IbercivisAccountLoginView(SocialLoginView):
         # trim. A sign-in naming no callback is the web app's, which is the only client that was
         # here when this endpoint was written and still posts none.
         return self.request.data.get('redirect_uri') or settings.IBERCIVIS_ACCOUNT_REDIRECT_URI
+
+    @property
+    def sign_in_client(self):
+        # Read by `create_sign_in_token`. The callback says which client this is, whatever the
+        # request's headers say: the mobile app's callback is a phone's, any other a browser's.
+        mobile = settings.IBERCIVIS_ACCOUNT_MOBILE_REDIRECT_URI
+        if mobile and self.callback_url == mobile:
+            return SignInToken.Client.PHONE
+        return SignInToken.Client.BROWSER
 
     @property
     def client_class(self):
