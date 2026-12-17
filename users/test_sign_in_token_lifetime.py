@@ -166,3 +166,36 @@ class SigningInAgainWithAnIbercivisAccountAfterExpiry(SignInCase):
 
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(who_am_i(response.json()['key']).status_code, 200)
+
+
+class SigningInClearsAwayExpiredTokens(TokenLifetimeCase):
+    """A token left in a browser nobody returns to is never presented again, so
+    the next sign-in of its account deletes it, with its `IbercivisAccountSignOut`."""
+
+    def token(self, client, created, last_used=None, user=None):
+        return SignInToken.objects.create(
+            user=user or self.user, client=client, created=created, last_used=last_used or created,
+        )
+
+    def test_the_account_s_expired_tokens_go_and_its_live_ones_stay(self):
+        now = timezone.now()
+        browser, phone = SignInToken.Client.BROWSER, SignInToken.Client.PHONE
+        abandoned_browser = self.token(browser, now - BROWSER_LIFETIME - A_SECOND)
+        IbercivisAccountSignOut.objects.create(token=abandoned_browser, url='http://ibercivis.test/logout')
+        live_browser = self.token(browser, now - timedelta(hours=1))
+        self.token(phone, now - PHONE_IDLE_LIFETIME - A_SECOND)  # a phone nobody used again
+        # Signed in long ago and used today: a phone's lifetime counts from its last use.
+        in_use_phone = self.token(phone, now - PHONE_IDLE_LIFETIME - A_SECOND, last_used=now)
+        somebody_else = User.objects.create_user('steward', 'steward@geonity.invalid', 'x')
+        theirs = self.token(browser, now - BROWSER_LIFETIME - A_SECOND, user=somebody_else)
+
+        response = APIClient().post(
+            PASSWORD_SIGN_IN, {'email': self.user.email, 'password': 'a-password'}, format='json',
+        )
+
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(
+            set(SignInToken.objects.values_list('key', flat=True)),
+            {live_browser.key, in_use_phone.key, response.json()['key'], theirs.key},
+        )
+        self.assertFalse(IbercivisAccountSignOut.objects.exists())
