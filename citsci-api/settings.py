@@ -104,6 +104,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "allauth.account.middleware.AccountMiddleware",
+    "users.ibercivis_account_only.IbercivisAccountOnlyMiddleware",
 ]
 
 ROOT_URLCONF = "citsci-api.urls"
