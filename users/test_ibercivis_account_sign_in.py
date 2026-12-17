@@ -682,3 +682,11 @@ class WhoAmI(SignInCase):
         user = User.objects.create_user('veteran', 'veteran@geonity.invalid', 'a-password')
 
         self.assertIsNone(self.me(SignInToken.objects.create(user=user).key)['ibercivis_account_id'])
+
+    @override_settings(IBERCIVIS_ACCOUNT_ONLY=True)
+    def test_it_says_when_the_address_is_changed_in_the_ibercivis_account(self):
+        self.assertIs(self.me(self.sign_in().json()['key'])['ibercivis_account_only'], True)
+
+    @override_settings(IBERCIVIS_ACCOUNT_ONLY=False)
+    def test_it_says_when_the_address_is_not(self):
+        self.assertIs(self.me(self.sign_in().json()['key'])['ibercivis_account_only'], False)
