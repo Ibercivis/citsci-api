@@ -50,7 +50,7 @@ from users.account_link import (
     ADDRESS_IN_USE, AcceptLinkSerializer, LinkOffered, account_to_link, address_in_use_message,
 )
 from users.api.views import LogoutView
-from users.models import IbercivisAccountSignOut
+from users.models import IbercivisAccountSignOut, SignInToken
 
 
 # The ID token claims kept on the SocialAccount. `sub` is its uid, `email` and
@@ -137,10 +137,12 @@ class IbercivisAccountLoginSerializer(SocialLoginSerializer):
             claims = login.account.extra_data['id_token']
             user = account_to_link(claims)
             if user:
-                # Kept in the offer only for the web app, as
+                # The offer remembers which client this is, because the answer to it names no
+                # callback. The sign-out is kept in it only for the web app, as
                 # `IbercivisAccountLoginView.login` keeps it.
-                web = self.context['view'].callback_url == settings.IBERCIVIS_ACCOUNT_REDIRECT_URI
-                raise LinkOffered(user, claims, self.sign_out_url if web else None)
+                client = self.context['view'].sign_in_client
+                web = client == SignInToken.Client.BROWSER
+                raise LinkOffered(user, claims, self.sign_out_url if web else None, client)
         return login
 
     def validate(self, attrs):
@@ -172,6 +174,15 @@ class IbercivisAccountLoginView(SocialLoginView):
         return self.request.data.get('redirect_uri') or settings.IBERCIVIS_ACCOUNT_REDIRECT_URI
 
     @property
+    def sign_in_client(self):
+        # Read by `create_sign_in_token`. The callback says which client this is, whatever the
+        # request's headers say: the mobile app's callback is a phone's, any other a browser's.
+        mobile = settings.IBERCIVIS_ACCOUNT_MOBILE_REDIRECT_URI
+        if mobile and self.callback_url == mobile:
+            return SignInToken.Client.PHONE
+        return SignInToken.Client.BROWSER
+
+    @property
     def client_class(self):
         # Read when the serializer redeems the code, after its fields have been validated.
         return functools.partial(
@@ -181,7 +192,7 @@ class IbercivisAccountLoginView(SocialLoginView):
     def login(self):
         super().login()
         # The web app's sign-in only: the mobile app does not sign out at the service.
-        if self.callback_url == settings.IBERCIVIS_ACCOUNT_REDIRECT_URI and self.serializer.sign_out_url:
+        if self.sign_in_client == SignInToken.Client.BROWSER and self.serializer.sign_out_url:
             IbercivisAccountSignOut.objects.create(token=self.token, url=self.serializer.sign_out_url)
 
     def post(self, request, *args, **kwargs):
@@ -202,6 +213,11 @@ class AcceptIbercivisAccountLinkView(IbercivisAccountLoginView):
     Answers with the same `{key}`.
     """
     serializer_class = AcceptLinkSerializer
+
+    @property
+    def sign_in_client(self):
+        # The client the offer was made to, which the answer does not name.
+        return self.serializer.client
 
     def post(self, request, *args, **kwargs):
         try:

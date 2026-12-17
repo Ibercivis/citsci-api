@@ -129,11 +129,11 @@ class LinkOffered(Exception):
     `IbercivisAccountLoginView.post` answers with `offer`.
     """
 
-    def __init__(self, user, claims, sign_out_url):
+    def __init__(self, user, claims, sign_out_url, client):
         super().__init__()
         pending = {
             'user': user.pk, 'claims': claims, 'sign_out_url': sign_out_url,
-            'wording': WORDING_VERSION,
+            'wording': WORDING_VERSION, 'client': client,
         }
         self.offer = {
             'link_ticket': _cipher().encrypt(json.dumps(pending).encode()).decode(),
@@ -150,6 +150,8 @@ class AcceptLinkSerializer(serializers.Serializer):
 
     # Read by `IbercivisAccountLoginView.login`, as on a sign-in.
     sign_out_url = None
+    # Read by `AcceptIbercivisAccountLinkView.sign_in_client`.
+    client = None
 
     def validate(self, attrs):
         if not settings.IBERCIVIS_ACCOUNT_ONLY:
@@ -182,4 +184,5 @@ class AcceptLinkSerializer(serializers.Serializer):
         )
         IbercivisAccountLink.objects.create(account=account, wording=pending['wording'])
         self.sign_out_url = pending['sign_out_url']
+        self.client = pending['client']
         return {'user': user}

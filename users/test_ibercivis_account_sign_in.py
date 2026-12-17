@@ -80,6 +80,7 @@ def the_published_key():
 @override_settings(
     SOCIALACCOUNT_PROVIDERS=IBERCIVIS_ACCOUNT,
     IBERCIVIS_ACCOUNT_REDIRECT_URI=REDIRECT_URI,
+    IBERCIVIS_ACCOUNT_MOBILE_REDIRECT_URI=MOBILE_REDIRECT_URI,
     IBERCIVIS_ACCOUNT_REDIRECT_URIS=[REDIRECT_URI, MOBILE_REDIRECT_URI],
 )
 class SignInCase(TestCase):
@@ -570,6 +571,18 @@ class LinkingAnAccountThatAlreadyHoldsTheAddress(SignInCase):
 
         self.assertEqual(response.status_code, 200, response.content)
         self.assertFalse(IbercivisAccountSignOut.objects.exists())
+
+    def test_on_the_web_accepting_signs_in_with_a_browser_token(self):
+        key = self.accept(self.offer(redirect_uri=REDIRECT_URI)).json()['key']
+
+        self.assertEqual(SignInToken.objects.get(key=key).client, SignInToken.Client.BROWSER)
+
+    def test_from_the_mobile_app_accepting_signs_in_with_a_phone_token(self):
+        # The app posts only the ticket and the wording's version, with no callback, so the
+        # ticket is what remembers where the sign-in began.
+        key = self.accept(self.offer(redirect_uri=MOBILE_REDIRECT_URI)).json()['key']
+
+        self.assertEqual(SignInToken.objects.get(key=key).client, SignInToken.Client.PHONE)
 
 
 class WhoAmI(SignInCase):
