@@ -325,12 +325,19 @@ IBERCIVIS_ACCOUNT_REDIRECT_URI = env('IBERCIVIS_ACCOUNT_REDIRECT_URI', default='
 # page. Unset on a deployment with no mobile app to serve.
 IBERCIVIS_ACCOUNT_MOBILE_REDIRECT_URI = env('IBERCIVIS_ACCOUNT_MOBILE_REDIRECT_URI', default='')
 
+# The admin panel's callback page. Unset on a deployment with no admin panel to serve.
+IBERCIVIS_ACCOUNT_ADMIN_PANEL_REDIRECT_URI = env('IBERCIVIS_ACCOUNT_ADMIN_PANEL_REDIRECT_URI', default='')
+
 # Every callback a sign-in may have used. The code was issued to one of these addresses and the
 # token request has to name the same one again, so which one it was is the client's to say, and
 # a value outside this list is refused rather than passed on. Nothing from a request reaches the
 # token request unchecked, and a deployment decides the list by what it sets above.
 IBERCIVIS_ACCOUNT_REDIRECT_URIS = [
-    uri for uri in (IBERCIVIS_ACCOUNT_REDIRECT_URI, IBERCIVIS_ACCOUNT_MOBILE_REDIRECT_URI) if uri
+    uri for uri in (
+        IBERCIVIS_ACCOUNT_REDIRECT_URI,
+        IBERCIVIS_ACCOUNT_MOBILE_REDIRECT_URI,
+        IBERCIVIS_ACCOUNT_ADMIN_PANEL_REDIRECT_URI,
+    ) if uri
 ]
 
 # The name the provider is registered under, and the `provider` of every SocialAccount it creates.

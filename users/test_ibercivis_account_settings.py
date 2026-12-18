@@ -19,6 +19,7 @@ from users.ibercivis_account_settings import checked_ibercivis_account_only, ibe
 ISSUER = 'http://ibercivis.test/realms/citsci'
 WEB_CALLBACK = 'http://geonity.test/auth/ibercivis/callback'
 MOBILE_CALLBACK = 'es.ibercivis.geonity.test:/oauth2redirect'
+ADMIN_PANEL_CALLBACK = 'http://admin.geonity.test/auth/ibercivis/callback'
 
 CONFIGURED = {
     'IBERCIVIS_ACCOUNT_ISSUER': ISSUER,
@@ -141,6 +142,18 @@ class TheCallbacksASignInMayHaveUsed(SimpleTestCase):
         self.assertIn(
             f'IBERCIVIS_ACCOUNT_REDIRECT_URI = {WEB_CALLBACK!r}', read,
             "a sign-in naming no callback is still the web app's",
+        )
+
+    def test_the_admin_panel_s_callback_joins_the_list_when_the_environment_sets_it(self):
+        read = settings_read_with(
+            **CONFIGURED, IBERCIVIS_ACCOUNT_MOBILE_REDIRECT_URI=MOBILE_CALLBACK,
+            IBERCIVIS_ACCOUNT_ADMIN_PANEL_REDIRECT_URI=ADMIN_PANEL_CALLBACK,
+        )
+
+        self.assertIn(
+            f'IBERCIVIS_ACCOUNT_REDIRECT_URIS = '
+            f'[{WEB_CALLBACK!r}, {MOBILE_CALLBACK!r}, {ADMIN_PANEL_CALLBACK!r}]',
+            read,
         )
 
 

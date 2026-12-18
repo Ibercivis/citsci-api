@@ -135,6 +135,7 @@ second way in, next to the email and password, and it is off unless these are se
 | `IBERCIVIS_ACCOUNT_CLIENT_ID`, `IBERCIVIS_ACCOUNT_CLIENT_SECRET` | This API's client at the service. |
 | `IBERCIVIS_ACCOUNT_REDIRECT_URI` | The web app's callback page, `<web app>/auth/ibercivis/callback`. |
 | `IBERCIVIS_ACCOUNT_MOBILE_REDIRECT_URI` | The mobile app's callback, a custom scheme on its own name: `es.ibercivis.geonity:/oauth2redirect`. Unset where there is no mobile app to serve. |
+| `IBERCIVIS_ACCOUNT_ADMIN_PANEL_REDIRECT_URI` | The admin panel's callback page, `<admin panel>/auth/ibercivis/callback`. Unset where there is no admin panel to serve. |
 | `IBERCIVIS_ACCOUNT_ONLY` | Off by default. "An account that already exists" below says what `True` does. |
 
 The web app sends the person to the service and comes back to its callback page with an
@@ -246,11 +247,12 @@ Ibercivis.
 To try it locally, sign in with an Ibercivis account at the address of a seeded account. The seeded
 accounts have confirmed addresses.
 
-The admin panel has no Ibercivis sign-in, so it never meets the step, and with the setting on
-nobody can sign in to it.
+The admin panel signs in with an Ibercivis account at its own callback page. The API accepts that
+page only when `IBERCIVIS_ACCOUNT_ADMIN_PANEL_REDIRECT_URI` names it. If the variable is unset and
+the setting is on, nobody can sign in to the admin panel.
 
 `compose.yaml` here sets none of these: started on its own, the API has no service to reach. The
-stack in `Ibercivis/citsci-federation` that runs it next to the service sets all four.
+stack in `Ibercivis/citsci-federation` that runs it next to the service sets all of them.
 
 ## The web app and the admin panel
 
