@@ -204,7 +204,7 @@ a placeholder** until the wording shared by the Ibercivis sites is agreed.
 the stores cannot be updated, so nothing it checks is removed or renamed.
 
 **`IBERCIVIS_ACCOUNT_ONLY` makes an Ibercivis account the only way into this site.** On, it turns
-on the link above, and it closes every way in of this site's own. `users/ibercivis_account_only.py`
+on the link above, and it closes every other way into this site. `users/ibercivis_account_only.py`
 lists each route it closes. Off, each one works as it did, and no password hash is touched.
 
 - The password sign-in, the Google sign-in, registration, confirming an address, and the password
@@ -226,9 +226,8 @@ lists each route it closes. Off, each one works as it did, and no password hash 
 The setting refuses to start without `IBERCIVIS_ACCOUNT_ISSUER`, because nobody could sign in.
 CitSciSort and OpenRed use the same name for the same purpose.
 
-**Staff reach the Django admin with a link from the server.** The admin asks for a username, and the
-Ibercivis account sends none. Whoever runs the server prints a link that opens the admin once,
-within ten minutes:
+**Staff reach the Django admin with a link from the server**, for the reason
+`users/admin_sign_in_link.py` gives:
 
 ```sh
 docker compose exec citsci-api python manage.py admin_sign_in_link <address or username>

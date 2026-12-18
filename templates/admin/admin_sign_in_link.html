@@ -1,11 +1,12 @@
 {% extends "admin/sign_in_base.html" %}
+{% load i18n %}
 
 {% block content %}
 <div id="content-main">
-  <p>Entrarás en la administración como <strong>{{ staff_member.get_username }}</strong>. El enlace deja de funcionar al usarlo.</p>
+  <p>{% blocktranslate with username=staff_member.get_username %}Entrarás en la administración como <strong>{{ username }}</strong>. El enlace deja de funcionar al usarlo.{% endblocktranslate %}</p>
   <form method="post">
     <div class="submit-row">
-      <input type="submit" value="Entrar">
+      <input type="submit" value="{% translate 'Entrar' %}">
     </div>
   </form>
 </div>

@@ -49,7 +49,7 @@ class AWayIn:
     """One way in. A subclass says how to try it, and what trying it does when it is open."""
 
     #: What the closed way in answers. Two routes answer 400 with `detail` alone, for the mobile
-    #: builds already installed: see NOTICE in users/ibercivis_account_only.py.
+    #: builds already installed: see REFUSED_WITH_A_NOTICE in users/ibercivis_account_only.py.
     closed_status = 403
 
     def attempt(self):
@@ -79,7 +79,7 @@ class AWayIn:
 
 
 class SigningInWithAPassword(AWayIn, TestCase):
-    """The form of the web app, of the admin panel and of the mobile app."""
+    """The password sign-in."""
 
     def setUp(self):
         self.person = a_person()
@@ -97,11 +97,9 @@ class SigningInWithAPassword(AWayIn, TestCase):
     def assert_nothing_happened(self):
         self.assertFalse(SignInToken.objects.exists())
 
-CHANGE_EMAIL = '/accounts/email/'
-
 
 class Registering(AWayIn, TestCase):
-    """The mobile app's sign-up screen, and the web app's while the setting is off."""
+    """Registration, which mobile builds already installed still post to."""
 
     closed_status = 400
 
@@ -122,8 +120,7 @@ class Registering(AWayIn, TestCase):
 
 
 class ConfirmingAnAddress(AWayIn, TestCase):
-    """The last step of registering. A confirmed address is what linking asks for
-    (`users/account_link.py`), so it does not change while the setting is on."""
+    """The last step of registering."""
 
     def setUp(self):
         self.person = a_person(verified=False)
@@ -249,7 +246,7 @@ class FollowingAPasswordResetLinkInItsOwnAddress(FollowingAPasswordResetLink):
 
 
 class TheResetPageOfThisAPI(TestCase):
-    """`email_recovery/`, the page a reset mail once opened, whose form posts the link."""
+    """`email_recovery/`, whose form posts the reset link."""
 
     @override_settings(IBERCIVIS_ACCOUNT_ONLY=True)
     def test_is_refused_with_the_setting_on(self):
@@ -261,8 +258,7 @@ class TheResetPageOfThisAPI(TestCase):
 
 
 class ChangingAPassword(AWayIn, TestCase):
-    """Signed in, an account with no password, such as one an Ibercivis account
-    created, could give itself one, which signs in the moment the setting is off."""
+    """Signed in, an account with no password tries to set one."""
 
     def setUp(self):
         self.person = a_person()
@@ -288,9 +284,7 @@ class ChangingAPassword(AWayIn, TestCase):
 
 
 class DjangosOwnPagesUnderThePasswordReset(TestCase):
-    """`django.contrib.auth.urls` is mounted under the password reset: its sign-in
-    opens a session, which the Django admin accepts, and its reset form sets a
-    password from a Django reset token without any client."""
+    """`django.contrib.auth.urls`, mounted under the password reset."""
 
     PREFIX = '/api/users/authentication/password/reset/'
 
@@ -323,8 +317,7 @@ class DjangosOwnPagesUnderThePasswordReset(TestCase):
 
 
 class SigningInWithGoogle(AWayIn, TestCase):
-    """The Google button of the web app, of the admin panel and of the Android build,
-    with the application's own Google client."""
+    """Geonity's own Google sign-in."""
 
     def setUp(self):
         self.google = responses.RequestsMock(assert_all_requests_are_fired=False)
@@ -382,6 +375,9 @@ class AllauthsOwnPages(TestCase):
         self.client.post('/accounts/login/', {'login': 'someone@geonity.invalid', 'password': PASSWORD})
 
         self.assertEqual(self.client.session[SESSION_KEY], str(self.person.pk))
+
+
+CHANGE_EMAIL = '/accounts/email/'
 
 
 class ChangingTheAddressOnAllauthsPage(TestCase):
@@ -503,7 +499,7 @@ class TheAddressInTheAdmin(TestCase):
 
 
 class StaffAtTheAdmin(TestCase):
-    """The admin takes a username, and the Ibercivis account sends none (R6)."""
+    """The admin's password form."""
 
     def setUp(self):
         self.staff = a_person('staff@geonity.invalid', is_staff=True)
@@ -642,7 +638,7 @@ SIGN_IN_OPTIONS = '/api/users/authentication/sign-in-options/'
 class TheClientsAskWhichWaysInAreOpen(TestCase):
     """`GET /api/users/authentication/sign-in-options/`, read before anybody signs
     in: by the web app and the admin panel before they show a password form, the
-    reset page or the Google button, and by the mobile sign-in screen (issue #469)."""
+    reset page or the Google button, and by the sign-in screen of the mobile app."""
 
     @override_settings(IBERCIVIS_ACCOUNT_ONLY=True)
     def test_it_says_so_when_only_an_ibercivis_account_signs_in(self):
@@ -759,7 +755,7 @@ class EndingEverySignIn(SignInCase):
         self.assertEqual(User.objects.get(pk=self.person.pk).password, before)
 
     def test_a_projects_anonymous_contribution_token_is_left_as_it_was(self):
-        """The token in a QR belongs to a project, not to a person (R5)."""
+        """The token in a QR belongs to a project, not to a person."""
         token = Project.objects.create(name='A project', description='', creator=self.person).anonymous_token
         with override_settings(IBERCIVIS_ACCOUNT_ONLY=True):
             self.end_every_sign_in()
@@ -782,7 +778,7 @@ OPEN_WITH_THE_SETTING_ON = {
 }
 
 #: Geonity's own data, and the uploaded files. Read by anybody; writing needs an
-#: account, or a project's anonymous contribution token (R5). Nothing in these
+#: account, or a project's anonymous contribution token. Nothing in these
 #: modules signs anybody in.
 ANONYMOUS_READING = ('project.', 'organizations.', 'markers.', 'django.views.static')
 

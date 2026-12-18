@@ -70,7 +70,7 @@ def ibercivis_account_provider(configuration, provider_id):
     }
 
 
-def ibercivis_account_only(only, issuer):
+def checked_ibercivis_account_only(only, issuer):
     """`IBERCIVIS_ACCOUNT_ONLY`, refused when there is no service to sign in with.
 
     The setting closes every way in but an Ibercivis account

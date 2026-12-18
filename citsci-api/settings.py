@@ -16,7 +16,7 @@ from pathlib import Path
 import environ
 import os
 
-from users.ibercivis_account_settings import ibercivis_account_only, ibercivis_account_provider
+from users.ibercivis_account_settings import checked_ibercivis_account_only, ibercivis_account_provider
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -336,10 +336,11 @@ IBERCIVIS_ACCOUNT_REDIRECT_URIS = [
 # The name the provider is registered under, and the `provider` of every SocialAccount it creates.
 IBERCIVIS_ACCOUNT_PROVIDER = 'ibercivis'
 
-# On, an Ibercivis account is the only way in, and an arrival at an address an account here holds
-# is offered that account. What it closes is in users/ibercivis_account_only.py; when to turn it on
-# is in LOCAL-DEV.md. Off, accounts already linked keep signing in.
-IBERCIVIS_ACCOUNT_ONLY = ibercivis_account_only(
+# On, an Ibercivis account is the only way in. If someone signs in with an email already registered
+# here, the site offers to link the two accounts. What it closes is in
+# users/ibercivis_account_only.py; when to turn it on is in LOCAL-DEV.md. Off, accounts already
+# linked keep signing in.
+IBERCIVIS_ACCOUNT_ONLY = checked_ibercivis_account_only(
     env.bool('IBERCIVIS_ACCOUNT_ONLY', default=False), IBERCIVIS_ACCOUNT_ISSUER,
 )
 

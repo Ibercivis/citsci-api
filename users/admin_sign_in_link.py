@@ -10,12 +10,12 @@ So a member of staff asks whoever runs the server:
     manage.py admin_sign_in_link <their address or username>
 
 and gets a link that opens the admin once, within `LIFETIME` seconds. Opening it
-only shows a button; pressing the button signs in. Whatever fetches a link to
-preview it -- a mail client, a chat -- uses nothing up.
+only shows a button; pressing the button signs in. So a mail client or a chat
+that opens a link to show a preview does not use the link.
 
 The token is Django's password reset token under another salt, so neither can be
-used as the other. It carries the time the account last signed in, which signing
-in changes: that is what makes it single use. A link for an account that is no
+used as the other. It contains the time the account last signed in, and signing
+in changes that time: so the link works once. A link for an account that is no
 longer active staff is refused before its token is read.
 
 While the setting is off, the admin takes a password, and every link answers 404.
@@ -30,6 +30,7 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.encoding import force_bytes, force_str
 from django.utils.http import base36_to_int, urlsafe_base64_decode, urlsafe_base64_encode
+from django.utils.translation import gettext
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
@@ -66,7 +67,7 @@ def link_path(user):
     return reverse('admin-sign-in-link', args=[uidb64, links.make_token(user)])
 
 
-def _holder(uidb64, token):
+def _staff_member(uidb64, token):
     try:
         pk = force_str(urlsafe_base64_decode(uidb64))
         user = get_user_model().objects.get(pk=pk)
@@ -77,25 +78,27 @@ def _holder(uidb64, token):
     return user
 
 
-# CSRF is the token in the address: nobody holds it but the staff member it was
-# made for, and it signs in as them alone.
+# The token in the address protects against CSRF: only the staff member it was
+# made for has it, and it signs in as that member only.
 @csrf_exempt
 @never_cache
 @require_http_methods(['GET', 'POST'])
 def admin_sign_in(request, uidb64, token):
     if not settings.IBERCIVIS_ACCOUNT_ONLY:
         raise Http404
-    user = _holder(uidb64, token)
+    user = _staff_member(uidb64, token)
     if user is None:
         return HttpResponseForbidden(
-            'Este enlace ya no abre la administración: se usó, caducó o no es válido. '
-            'Pide otro a quien administra el servidor.',
+            gettext(
+                'Este enlace ya no abre la administración: se usó, caducó o no es válido. '
+                'Pide otro a quien administra el servidor.'
+            ),
             content_type='text/plain; charset=utf-8',
         )
     if request.method == 'GET':
         return render(request, 'admin/admin_sign_in_link.html', {
             **admin.site.each_context(request),
-            'title': 'Entrar en la administración',
+            'title': gettext('Entrar en la administración'),
             'staff_member': user,
         })
     login(request, user, backend='django.contrib.auth.backends.ModelBackend')
