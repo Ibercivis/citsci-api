@@ -34,6 +34,10 @@ class CustomUserAdmin(UserAdmin):
             raise PermissionDenied
         return super().user_change_password(request, id, form_url)
 
+    def has_add_permission(self, request):
+        # Closed with IBERCIVIS_ACCOUNT_ONLY on: the form sets a password, as registering does.
+        return not settings.IBERCIVIS_ACCOUNT_ONLY and super().has_add_permission(request)
+
 
 admin.site.unregister(User)
 admin.site.register(User, CustomUserAdmin)
