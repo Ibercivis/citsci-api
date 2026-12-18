@@ -866,3 +866,12 @@ msgstr "Já existe uma conta Geonity com este endereço de email, por isso não 
 #: users/ibercivis_account_only.py
 msgid "La dirección de correo de tu cuenta de Geonity se cambia en tu cuenta de Ibercivis."
 msgstr "O endereço de e-mail da sua conta Geonity altera-se na sua conta Ibercivis."
+
+
+#: users/ibercivis_account_only.py
+msgid "Geonity ya no admite contraseñas, registro ni Google propios. Inicia sesión con tu cuenta Ibercivis, con el correo electrónico de tu cuenta de Geonity."
+msgstr "O Geonity já não aceita palavras-passe, registos nem início de sessão com Google próprios. Inicie sessão com a sua conta Ibercivis, com o endereço de e-mail da sua conta Geonity."
+
+#: users/ibercivis_account_only.py
+msgid "Geonity ya no admite registro ni contraseñas propias. Para entrar, usa tu cuenta Ibercivis con el correo electrónico de tu cuenta de Geonity. Si usas la aplicación móvil, actualízala."
+msgstr "O Geonity já não aceita registos nem palavras-passe próprios. Para entrar, use a sua conta Ibercivis com o endereço de e-mail da sua conta Geonity. Se usa a aplicação móvel, atualize-a."

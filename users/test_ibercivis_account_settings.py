@@ -14,7 +14,7 @@ from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from django.test import SimpleTestCase
 
-from users.ibercivis_account_settings import ibercivis_account_provider
+from users.ibercivis_account_settings import ibercivis_account_only, ibercivis_account_provider
 
 ISSUER = 'http://ibercivis.test/realms/citsci'
 WEB_CALLBACK = 'http://geonity.test/auth/ibercivis/callback'
@@ -100,6 +100,20 @@ class DeclaringTheProvider(SimpleTestCase):
         said = str(refused.exception)
         self.assertIn('IBERCIVIS_ACCOUNT_REDIRECT_URI', said)
         self.assertNotIn('IBERCIVIS_ACCOUNT_CLIENT_ID', said)
+
+
+class TheSwitch(SimpleTestCase):
+    """`IBERCIVIS_ACCOUNT_ONLY` closes every way in but an Ibercivis account."""
+
+    def test_on_without_an_issuer_is_refused_because_nobody_could_sign_in(self):
+        with self.assertRaisesMessage(ImproperlyConfigured, 'IBERCIVIS_ACCOUNT_ISSUER'):
+            ibercivis_account_only(True, issuer='')
+
+    def test_on_with_an_issuer_is_on(self):
+        self.assertIs(ibercivis_account_only(True, issuer=ISSUER), True)
+
+    def test_off_needs_no_issuer(self):
+        self.assertIs(ibercivis_account_only(False, issuer=''), False)
 
 
 class TheCallbacksASignInMayHaveUsed(SimpleTestCase):

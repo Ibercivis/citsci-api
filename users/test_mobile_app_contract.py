@@ -90,3 +90,20 @@ class WhatTheMobileAppReads(SignInCase):
 
         self.assertEqual(response.status_code, 400, response.content)
         self.assertNotIn('key', response.json())
+
+
+class TheWaysInTheMobileAppAsksAbout(SignInCase):
+    """The sign-in screen asks before anybody signs in which ways in are open (R7)."""
+
+    @override_settings(IBERCIVIS_ACCOUNT_ONLY=True)
+    def test_it_answers_without_a_session_with_one_boolean(self):
+        response = APIClient().get('/api/users/authentication/sign-in-options/')
+
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertIs(response.json()['ibercivis_account_only'], True)
+
+    @override_settings(IBERCIVIS_ACCOUNT_ONLY=False)
+    def test_it_answers_false_while_the_old_ways_in_are_open(self):
+        response = APIClient().get('/api/users/authentication/sign-in-options/')
+
+        self.assertIs(response.json()['ibercivis_account_only'], False)

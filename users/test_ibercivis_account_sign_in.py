@@ -554,14 +554,16 @@ class LinkingAnAccountThatAlreadyHoldsTheAddress(SignInCase):
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(SignInToken.objects.get(key=response.json()['key']).user, self.veteran)
 
-    def test_the_account_still_signs_in_with_its_password(self):
-        # Until the day this application's own sign-in closes, which is a separate change.
+    def test_linking_leaves_the_password_as_it_was(self):
+        # The setting closes the password sign-in, and turning it off opens it again
+        # (users/test_ibercivis_account_only.py), so the password has to survive the link.
         self.accept(self.offer())
 
-        response = APIClient().post(
-            '/api/users/authentication/login/',
-            {'email': SAYS['email'], 'password': 'the-password-they-had'}, format='json',
-        )
+        with override_settings(IBERCIVIS_ACCOUNT_ONLY=False):
+            response = APIClient().post(
+                '/api/users/authentication/login/',
+                {'email': SAYS['email'], 'password': 'the-password-they-had'}, format='json',
+            )
         self.assertEqual(response.status_code, 200, response.content)
 
     def assert_refused(self, response):
