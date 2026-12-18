@@ -371,6 +371,30 @@ class TheAddressAtEachSignIn(SignInCase):
         self.assertEqual(self.user.email, SAYS['email'])
 
     @override_settings(IBERCIVIS_ACCOUNT_ONLY=True)
+    def test_an_address_another_sign_in_takes_at_the_same_moment_changes_nothing_and_is_logged(self):
+        # Another account takes the address after the check and before the write, so the
+        # database refuses the write. The rollback also removes the other account's row, so
+        # nothing below looks for it.
+        other = User.objects.create_user('other', 'other@geonity.invalid', 'a-password-1')
+        save = User.save
+
+        def another_sign_in_takes_it_first(user, *args, **kwargs):
+            if kwargs.get('update_fields') == ['email']:
+                EmailAddress.objects.create(user=other, email='renamed@geonity.invalid', verified=True)
+            return save(user, *args, **kwargs)
+
+        with mock.patch.object(User, 'save', autospec=True, side_effect=another_sign_in_takes_it_first), \
+                self.assertLogs('geonity', 'WARNING') as logged:
+            response = self.sign_in(an_id_token(email='renamed@geonity.invalid'))
+
+        self.assertEqual(response.status_code, 200, response.content)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.email, SAYS['email'])
+        self.assertEqual(self.addresses(), [(SAYS['email'], True, True)])
+        self.assertIn(f'user {self.user.pk}', logged.output[0])
+        self.assertNotIn('renamed', logged.output[0])
+
+    @override_settings(IBERCIVIS_ACCOUNT_ONLY=True)
     def test_an_address_the_service_did_not_confirm_changes_nothing(self):
         with self.assertLogs('geonity', 'WARNING'):
             self.sign_in(an_id_token(email='renamed@geonity.invalid', email_verified=False))
