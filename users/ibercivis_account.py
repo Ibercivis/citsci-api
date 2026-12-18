@@ -99,8 +99,8 @@ def copy_address(user, claims):
     """Gives `user` the address in `claims`, when the service confirmed it and no other
     account here has it in any letter case. Otherwise changes nothing and writes a log line.
 
-    allauth's rows for the account follow: the old address's row goes, and the new one is the
-    main one and confirmed, as on an account the sign-in creates. The local check before a link
+    allauth's rows for the account follow: the account's rows go, and one row for the new address
+    is the main one and confirmed, as on an account the sign-in creates. The local check before a link
     (`users/account_link.py`) reads those rows. If staff deleted the confirmed row in the admin,
     the next sign-in writes it again, even when the address has not changed.
     """
@@ -129,16 +129,13 @@ def copy_address(user, claims):
         return
     try:
         with transaction.atomic():
-            addresses = EmailAddress.objects.filter(user=user)
-            addresses.filter(email__iexact=user.email).delete()
-            addresses.filter(primary=True).update(primary=False)
-            row = addresses.filter(email__iexact=email).first() or EmailAddress(user=user)
-            row.email, row.verified, row.primary = email, True, True
-            row.save()
             user.email = email
             user.save(update_fields=['email'])
+            EmailAddress.objects.filter(user=user).delete()
+            EmailAddress.objects.create(user=user, email=email, verified=True, primary=True)
     except IntegrityError:
         # Another account took the address at the same moment.
+        user.refresh_from_db(fields=['email'])
         logger.warning(
             'Ibercivis sign-in: the address of user %s was not changed, because another account '
             'took it during the sign-in', user.pk,

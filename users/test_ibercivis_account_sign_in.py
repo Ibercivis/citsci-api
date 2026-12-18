@@ -297,6 +297,15 @@ class TheAddressAtEachSignIn(SignInCase):
         self.assertEqual(self.addresses(), [('renamed@geonity.invalid', True, True)])
 
     @override_settings(IBERCIVIS_ACCOUNT_ONLY=True)
+    def test_a_second_address_of_the_account_goes_with_the_old_one(self):
+        EmailAddress.objects.create(user=self.user, email='second@geonity.invalid', verified=True)
+
+        self.sign_in(an_id_token(email='renamed@geonity.invalid'))
+
+        self.assertEqual(self.addresses(), [('renamed@geonity.invalid', True, True)])
+        self.assertFalse(EmailAddress.objects.filter(email='second@geonity.invalid').exists())
+
+    @override_settings(IBERCIVIS_ACCOUNT_ONLY=True)
     def test_the_copied_address_signs_in_to_nothing_else(self):
         # The old address is no longer this account's, so somebody who arrives with it later
         # gets an account of their own.
