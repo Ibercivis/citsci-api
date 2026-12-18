@@ -10,6 +10,11 @@ and nothing else. A build of the mobile app already installed shows every value
 of that answer to its user, one per line, so a `code` would be a second line
 nobody can read. The notice tells them to update the app.
 
+While the setting is on, an account's address is its Ibercivis account's
+address: each sign-in copies it (`copy_address` in `users/ibercivis_account.py`).
+So `account_email` is closed, and the Django admin shows the address read-only
+(`users/admin.py`).
+
 What stays open:
 
 - `POST /api/users/auth/ibercivis/` and its link step, the way in that remains.
