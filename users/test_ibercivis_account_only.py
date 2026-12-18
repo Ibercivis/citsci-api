@@ -610,6 +610,19 @@ class AnAdminSignInLinkFromTheServer(TestCase):
         with self.assertRaises(CommandError):
             self.link('volunteer@geonity.invalid')
 
+    def test_it_is_not_made_when_two_staff_accounts_have_the_address(self):
+        User.objects.create_user('staff2', 'Staff@geonity.invalid', PASSWORD, is_staff=True)
+
+        with self.assertRaises(CommandError):
+            self.link('staff@geonity.invalid')
+
+    def test_a_link_for_an_account_made_inactive_does_nothing(self):
+        link = self.link()
+        User.objects.filter(pk=self.staff.pk).update(is_active=False)
+
+        self.assertEqual(self.follow(link).status_code, 403)
+        self.assertNotIn(SESSION_KEY, self.client.session)
+
     def test_a_link_for_somebody_who_stopped_being_staff_does_nothing(self):
         link = self.link()
         User.objects.filter(pk=self.staff.pk).update(is_staff=False)
