@@ -554,11 +554,12 @@ class AnAdminSignInLinkFromTheServer(TestCase):
         self.assertEqual(admin.status_code, 200)
         self.assertEqual(admin.context['user'], self.staff)
 
+    @override_settings(BASE_URL='https://api.geonity.invalid/')
     def test_it_names_this_apis_address(self):
         out = StringIO()
         call_command('admin_sign_in_link', 'staff@geonity.invalid', stdout=out)
 
-        self.assertIn('https://example.com/admin/sign-in/', out.getvalue())
+        self.assertIn('https://api.geonity.invalid/admin/sign-in/', out.getvalue())
 
     def test_opening_the_link_only_asks(self):
         """A mail client's or a chat's preview signs nobody in, and does not use the link up."""
