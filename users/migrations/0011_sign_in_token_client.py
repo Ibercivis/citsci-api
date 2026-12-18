@@ -18,9 +18,10 @@ def existing_tokens_are_phones(apps, schema_editor):
 def delete_expired_tokens(apps, schema_editor):
     """Delete the expired tokens when this migration is reversed.
 
-    If the reversal continues past 0008, that migration turns the newest token
-    of each user into a DRF `Token`, and a DRF `Token` never expires. A token
-    deleted here cannot become one.
+    The code before this migration checks no lifetime. If the reversal stops at
+    0010, that code accepts every `SignInToken`. If it continues past 0008, that
+    migration turns the newest token of each user into a DRF `Token`, and a DRF
+    `Token` never expires. A token deleted here cannot work again.
 
     The two lifetimes are SIGN_IN_TOKEN_BROWSER_LIFETIME and
     SIGN_IN_TOKEN_PHONE_IDLE_LIFETIME on the date this migration was written.
