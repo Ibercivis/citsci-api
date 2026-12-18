@@ -498,6 +498,35 @@ class TheAddressInTheAdmin(TestCase):
         self.assertEqual(self.client.get('/admin/account/emailaddress/add/').status_code, 200)
 
 
+class SettingAPasswordInTheAdmin(TestCase):
+    """The admin's form that sets another account's password. It asks for no old
+    password, so an account with none, such as one an Ibercivis account created,
+    could get one that works the moment the setting is off."""
+
+    def setUp(self):
+        self.user = User.objects.create_user('newcomer', 'newcomer@geonity.invalid')
+        self.client.force_login(User.objects.create_superuser('staff', 'staff@geonity.invalid', 'x'))
+
+    def set_a_password(self):
+        return self.client.post(f'/admin/auth/user/{self.user.pk}/password/', {
+            'password1': 'Quiet-Lantern-47', 'password2': 'Quiet-Lantern-47',
+        })
+
+    @override_settings(IBERCIVIS_ACCOUNT_ONLY=True)
+    def test_with_the_setting_on_staff_set_no_password(self):
+        self.assertEqual(self.set_a_password().status_code, 403)
+
+        self.user.refresh_from_db()
+        self.assertFalse(self.user.has_usable_password())
+
+    @override_settings(IBERCIVIS_ACCOUNT_ONLY=False)
+    def test_with_the_setting_off_staff_set_one_as_before(self):
+        self.assertEqual(self.set_a_password().status_code, 302)
+
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password('Quiet-Lantern-47'))
+
+
 class StaffAtTheAdmin(TestCase):
     """The admin's password form."""
 
