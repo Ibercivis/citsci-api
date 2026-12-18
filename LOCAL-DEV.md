@@ -208,9 +208,9 @@ the stores cannot be updated, so nothing it checks is removed or renamed.
 on the link above, and it closes every other way into this site. `users/ibercivis_account_only.py`
 lists each route it closes. Off, each one works as it did, and no password hash is touched.
 
-- The password sign-in, the Google sign-in, registration, confirming an address, and the password
-  reset and change answer 403 with the code `ibercivis_account_only`. So do allauth's pages under
-  `/accounts/`, among them `/accounts/email/`, which changes the address.
+- The password sign-in, the Google sign-in, confirming an address, following a reset link and
+  changing a password answer 403 with the code `ibercivis_account_only`. So do allauth's pages
+  under `/accounts/`, among them `/accounts/email/`, which changes the address.
 - Registration and the request for a password reset answer 400 with `{"detail": <notice>}` and
   nothing else. A mobile build already installed shows every value of that answer to its user, so
   the notice tells them to update the app.
