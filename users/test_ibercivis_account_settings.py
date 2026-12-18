@@ -14,11 +14,12 @@ from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from django.test import SimpleTestCase
 
-from users.ibercivis_account_settings import ibercivis_account_provider
+from users.ibercivis_account_settings import checked_ibercivis_account_only, ibercivis_account_provider
 
 ISSUER = 'http://ibercivis.test/realms/citsci'
 WEB_CALLBACK = 'http://geonity.test/auth/ibercivis/callback'
 MOBILE_CALLBACK = 'es.ibercivis.geonity.test:/oauth2redirect'
+ADMIN_PANEL_CALLBACK = 'http://admin.geonity.test/auth/ibercivis/callback'
 
 CONFIGURED = {
     'IBERCIVIS_ACCOUNT_ISSUER': ISSUER,
@@ -102,6 +103,20 @@ class DeclaringTheProvider(SimpleTestCase):
         self.assertNotIn('IBERCIVIS_ACCOUNT_CLIENT_ID', said)
 
 
+class TheSwitch(SimpleTestCase):
+    """`IBERCIVIS_ACCOUNT_ONLY` and the issuer it needs."""
+
+    def test_on_without_an_issuer_is_refused_because_nobody_could_sign_in(self):
+        with self.assertRaisesMessage(ImproperlyConfigured, 'IBERCIVIS_ACCOUNT_ISSUER'):
+            checked_ibercivis_account_only(True, issuer='')
+
+    def test_on_with_an_issuer_is_on(self):
+        self.assertIs(checked_ibercivis_account_only(True, issuer=ISSUER), True)
+
+    def test_off_needs_no_issuer(self):
+        self.assertIs(checked_ibercivis_account_only(False, issuer=''), False)
+
+
 class TheCallbacksASignInMayHaveUsed(SimpleTestCase):
     """`IBERCIVIS_ACCOUNT_REDIRECT_URIS`, which settings.py derives rather than the function."""
 
@@ -127,6 +142,18 @@ class TheCallbacksASignInMayHaveUsed(SimpleTestCase):
         self.assertIn(
             f'IBERCIVIS_ACCOUNT_REDIRECT_URI = {WEB_CALLBACK!r}', read,
             "a sign-in naming no callback is still the web app's",
+        )
+
+    def test_the_admin_panel_s_callback_joins_the_list_when_the_environment_sets_it(self):
+        read = settings_read_with(
+            **CONFIGURED, IBERCIVIS_ACCOUNT_MOBILE_REDIRECT_URI=MOBILE_CALLBACK,
+            IBERCIVIS_ACCOUNT_ADMIN_PANEL_REDIRECT_URI=ADMIN_PANEL_CALLBACK,
+        )
+
+        self.assertIn(
+            f'IBERCIVIS_ACCOUNT_REDIRECT_URIS = '
+            f'[{WEB_CALLBACK!r}, {MOBILE_CALLBACK!r}, {ADMIN_PANEL_CALLBACK!r}]',
+            read,
         )
 
 

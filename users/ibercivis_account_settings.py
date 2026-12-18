@@ -68,3 +68,18 @@ def ibercivis_account_provider(configuration, provider_id):
             },
         ],
     }
+
+
+def checked_ibercivis_account_only(only, issuer):
+    """`IBERCIVIS_ACCOUNT_ONLY`, refused when there is no service to sign in with.
+
+    The setting closes every way in but an Ibercivis account
+    (`users/ibercivis_account_only.py`), so on with no issuer nobody could sign
+    in at all, and nothing on the outside would say why.
+    """
+    if only and not issuer:
+        raise ImproperlyConfigured(
+            f'IBERCIVIS_ACCOUNT_ONLY closes every way in but an Ibercivis account, '
+            f'and {ISSUER} is empty, so nobody could sign in.'
+        )
+    return only

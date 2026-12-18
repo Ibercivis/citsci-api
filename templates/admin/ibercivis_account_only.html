@@ -1,0 +1,11 @@
+{% extends "admin/sign_in_base.html" %}
+{% load i18n %}
+
+{% block content %}
+<div id="content-main">
+  <p>{% translate "La administración ya no admite contraseñas." %}</p>
+  <p>{% translate "Pide a quien administra el servidor un enlace de un solo uso:" %}</p>
+  <pre style="white-space: pre-wrap">python manage.py admin_sign_in_link &lt;{% translate "tu correo electrónico" %}&gt;</pre>
+  <p>{% translate "El enlace abre la administración una vez, durante diez minutos." %}</p>
+</div>
+{% endblock %}
