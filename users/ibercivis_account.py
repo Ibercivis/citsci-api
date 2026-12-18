@@ -101,10 +101,13 @@ def copy_address(user, claims):
 
     allauth's rows for the account follow: the old address's row goes, and the new one is the
     main one and confirmed, as on an account the sign-in creates. The local check before a link
-    (`users/account_link.py`) reads those rows.
+    (`users/account_link.py`) reads those rows. If staff deleted the confirmed row in the admin,
+    the next sign-in writes it again, even when the address has not changed.
     """
     email = claims.get('email')
-    if not email or email.lower() == user.email.lower():
+    if not email or (
+            email.lower() == user.email.lower()
+            and EmailAddress.objects.filter(user=user, email__iexact=email, verified=True).exists()):
         return
     if claims.get('email_verified') is not True:
         logger.warning(

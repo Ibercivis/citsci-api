@@ -324,6 +324,17 @@ class TheAddressAtEachSignIn(SignInCase):
         self.assertEqual(self.addresses(), [(SAYS['email'], True, True)])
 
     @override_settings(IBERCIVIS_ACCOUNT_ONLY=True)
+    def test_the_same_address_gets_its_confirmed_row_back_after_staff_deleted_it(self):
+        EmailAddress.objects.filter(user=self.user).delete()
+
+        response = self.sign_in(an_id_token(email=SAYS['email']))
+
+        self.assertEqual(response.status_code, 200, response.content)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.email, SAYS['email'])
+        self.assertEqual(self.addresses(), [(SAYS['email'], True, True)])
+
+    @override_settings(IBERCIVIS_ACCOUNT_ONLY=True)
     def test_an_address_another_account_holds_in_any_letter_case_changes_nothing(self):
         other = User.objects.create_user('veteran', 'Taken@geonity.invalid', 'a-password')
 
