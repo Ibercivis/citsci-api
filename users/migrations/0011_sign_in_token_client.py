@@ -1,5 +1,9 @@
+from datetime import timedelta
+
 import django.utils.timezone
 from django.db import migrations, models
+from django.db.models import Q
+from django.utils import timezone
 
 
 def existing_tokens_are_phones(apps, schema_editor):
@@ -9,6 +13,26 @@ def existing_tokens_are_phones(apps, schema_editor):
     for a phone's, a browser's lasts until 30 days without use, once.
     """
     apps.get_model('users', 'SignInToken').objects.update(client='phone')
+
+
+def delete_expired_tokens(apps, schema_editor):
+    """Delete the expired tokens when this migration is reversed.
+
+    If the reversal continues past 0008, that migration turns the newest token
+    of each user into a DRF `Token`, and a DRF `Token` never expires. A token
+    deleted here cannot become one.
+
+    The two lifetimes are SIGN_IN_TOKEN_BROWSER_LIFETIME and
+    SIGN_IN_TOKEN_PHONE_IDLE_LIFETIME on the date this migration was written.
+    """
+    now = timezone.now()
+    apps.get_model('users', 'SignInToken').objects.filter(
+        Q(client='phone', last_used__lte=now - timedelta(days=30))
+        | Q(client='browser', created__lte=now - timedelta(hours=10))
+    ).delete()
+    # The deletes leave deferred foreign key checks pending. PostgreSQL refuses
+    # to remove the two columns that this migration added until those checks run.
+    schema_editor.execute('SET CONSTRAINTS ALL IMMEDIATE')
 
 
 class Migration(migrations.Migration):
@@ -32,5 +56,5 @@ class Migration(migrations.Migration):
             name='last_used',
             field=models.DateTimeField(default=django.utils.timezone.now),
         ),
-        migrations.RunPython(existing_tokens_are_phones, migrations.RunPython.noop),
+        migrations.RunPython(existing_tokens_are_phones, delete_expired_tokens),
     ]
