@@ -212,6 +212,13 @@ class UserDetailsSerializer(serializers.ModelSerializer):
         account = user.socialaccount_set.filter(provider=settings.IBERCIVIS_ACCOUNT_PROVIDER).first()
         return account.uid if account else None
 
+    # IBERCIVIS_ACCOUNT_ONLY, the same for every user. LOCAL-DEV.md says what the web app does
+    # with it.
+    ibercivis_account_only = serializers.SerializerMethodField()
+
+    def get_ibercivis_account_only(self, user):
+        return settings.IBERCIVIS_ACCOUNT_ONLY
+
     class Meta:
         model = User
         # is_staff va SOLO aqui, que es el "quien soy yo" (dj_rest_auth: la respuesta del login y
@@ -220,7 +227,7 @@ class UserDetailsSerializer(serializers.ModelSerializer):
         # publicar a cualquier autenticado la lista de quien administra la plataforma.
         fields = ['pk', 'email', 'is_staff', 'terms_accepted_at', 'terms_version',
                   'privacy_accepted_at', 'privacy_version', 'newsletter_subscribed',
-                  'ibercivis_account_id']
+                  'ibercivis_account_id', 'ibercivis_account_only']
         read_only_fields = fields
 
 

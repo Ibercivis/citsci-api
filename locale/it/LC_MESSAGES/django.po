@@ -872,3 +872,7 @@ msgstr "Esiste già un account Geonity con questo indirizzo email, ma non può e
 #: users/account_link.py
 msgid "Ya hay una cuenta de Geonity con esta dirección de correo, así que no se ha creado otra. Inicia sesión con esa dirección y su contraseña."
 msgstr "Esiste già un account Geonity con questo indirizzo email, quindi non ne è stato creato un altro. Accedi con quell'indirizzo e la sua password."
+
+#: users/ibercivis_account_only.py
+msgid "La dirección de correo de tu cuenta de Geonity se cambia en tu cuenta de Ibercivis."
+msgstr "L'indirizzo email del tuo account Geonity si cambia nel tuo account Ibercivis."

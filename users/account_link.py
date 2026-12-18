@@ -8,8 +8,8 @@ its projects, observations, memberships and profile stay where they are.
 
 Off unless `IBERCIVIS_ACCOUNT_ONLY` is on. Off, such an arrival is refused as
 it always was. That setting is also meant to close this site's other ways in,
-but that is not built yet: today it turns on only the link. LOCAL-DEV.md says
-when it is meant to be turned on.
+but that is not built yet. LOCAL-DEV.md says what it turns on today, and when
+it is meant to be turned on.
 
 What the offer carries between the two requests -- which account, the claims the
 service vouched for, where to sign out, the version of the text shown -- travels
@@ -150,6 +150,7 @@ class AcceptLinkSerializer(serializers.Serializer):
 
     # Read by `IbercivisAccountLoginView.login`, as on a sign-in.
     sign_out_url = None
+    claims = None
     # Read by `AcceptIbercivisAccountLinkView.sign_in_client`.
     client = None
 

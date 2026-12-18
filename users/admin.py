@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.models import User
@@ -18,6 +19,13 @@ class CustomUserAdmin(UserAdmin):
     fecha_registro.short_description = 'Fecha de registro'
     fecha_registro.admin_order_field = 'date_joined'
 
+    def get_readonly_fields(self, request, obj=None):
+        # Read-only with IBERCIVIS_ACCOUNT_ONLY on: users/ibercivis_account_only.py says why.
+        readonly = super().get_readonly_fields(request, obj)
+        if settings.IBERCIVIS_ACCOUNT_ONLY:
+            readonly = (*readonly, 'email')
+        return readonly
+
 
 admin.site.unregister(User)
 admin.site.register(User, CustomUserAdmin)
@@ -33,6 +41,24 @@ class CustomEmailAddressAdmin(EmailAddressAdmin):
         return obj.user.date_joined
     date_joined.short_description = 'Fecha de registro'
     date_joined.admin_order_field = 'user__date_joined'
+
+    # Read-only, nothing added and nothing marked confirmed, with IBERCIVIS_ACCOUNT_ONLY on,
+    # as on the user form above. The check before an existing account is offered reads
+    # `verified`, so that field is read-only too.
+    def get_readonly_fields(self, request, obj=None):
+        readonly = super().get_readonly_fields(request, obj)
+        if settings.IBERCIVIS_ACCOUNT_ONLY:
+            readonly = (*readonly, 'email', 'user', 'verified', 'primary')
+        return readonly
+
+    def has_add_permission(self, request):
+        return not settings.IBERCIVIS_ACCOUNT_ONLY and super().has_add_permission(request)
+
+    def get_actions(self, request):
+        actions = super().get_actions(request)
+        if settings.IBERCIVIS_ACCOUNT_ONLY:
+            actions.pop('make_verified', None)
+        return actions
 
 
 admin.site.unregister(EmailAddress)
