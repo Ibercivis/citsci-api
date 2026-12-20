@@ -71,8 +71,10 @@ def link_path(user):
 def _staff_member(uidb64, token):
     try:
         pk = force_str(urlsafe_base64_decode(uidb64))
+        # A pk too large for the column gives DoesNotExist, not a database error:
+        # Django sends no query (see IntegerFieldOverflow).
         user = get_user_model().objects.get(pk=pk)
-    except (ValueError, OverflowError, get_user_model().DoesNotExist):
+    except (ValueError, get_user_model().DoesNotExist):
         return None
     if not (user.is_active and user.is_staff and links.check_token(user, token)):
         return None

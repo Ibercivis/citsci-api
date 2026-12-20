@@ -658,6 +658,14 @@ class AnAdminSignInLinkFromTheServer(TestCase):
 
         self.assertEqual(response.status_code, 403)
 
+    def test_a_link_with_an_account_number_too_large_does_nothing(self):
+        token = self.link().split('/')[-2]
+        uid = urlsafe_base64_encode(b'999999999999999999999')
+
+        response = self.follow(f'/admin/sign-in/{uid}/{token}/')
+
+        self.assertEqual(response.status_code, 403)
+
     def test_it_is_not_made_for_an_account_that_is_not_staff(self):
         a_person('volunteer@geonity.invalid')
 
