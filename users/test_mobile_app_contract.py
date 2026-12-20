@@ -7,7 +7,7 @@ and the fix is in the API.
 """
 from allauth.account.models import EmailAddress
 from django.contrib.auth.models import User
-from django.test import override_settings
+from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
 from users.test_ibercivis_account_sign_in import MOBILE_REDIRECT_URI, SAYS, SignInCase
@@ -90,3 +90,14 @@ class WhatTheMobileAppReads(SignInCase):
 
         self.assertEqual(response.status_code, 400, response.content)
         self.assertNotIn('key', response.json())
+
+
+class WhatTheMobileAppAsksBeforeSigningIn(TestCase):
+    """The sign-in screen reads which ways in are open, before anyone signs in."""
+
+    @override_settings(IBERCIVIS_ACCOUNT_ONLY=True)
+    def test_the_ways_in_answer_200_with_ibercivis_account_only(self):
+        response = APIClient().get('/api/users/authentication/sign-in-options/')
+
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertIs(response.json()['ibercivis_account_only'], True)

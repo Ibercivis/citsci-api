@@ -16,7 +16,7 @@ from pathlib import Path
 import environ
 import os
 
-from users.ibercivis_account_settings import ibercivis_account_provider
+from users.ibercivis_account_settings import checked_ibercivis_account_only, ibercivis_account_provider
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -325,21 +325,31 @@ IBERCIVIS_ACCOUNT_REDIRECT_URI = env('IBERCIVIS_ACCOUNT_REDIRECT_URI', default='
 # page. Unset on a deployment with no mobile app to serve.
 IBERCIVIS_ACCOUNT_MOBILE_REDIRECT_URI = env('IBERCIVIS_ACCOUNT_MOBILE_REDIRECT_URI', default='')
 
+# The admin panel's callback page. Unset on a deployment with no admin panel to serve.
+IBERCIVIS_ACCOUNT_ADMIN_PANEL_REDIRECT_URI = env('IBERCIVIS_ACCOUNT_ADMIN_PANEL_REDIRECT_URI', default='')
+
 # Every callback a sign-in may have used. The code was issued to one of these addresses and the
 # token request has to name the same one again, so which one it was is the client's to say, and
 # a value outside this list is refused rather than passed on. Nothing from a request reaches the
 # token request unchecked, and a deployment decides the list by what it sets above.
 IBERCIVIS_ACCOUNT_REDIRECT_URIS = [
-    uri for uri in (IBERCIVIS_ACCOUNT_REDIRECT_URI, IBERCIVIS_ACCOUNT_MOBILE_REDIRECT_URI) if uri
+    uri for uri in (
+        IBERCIVIS_ACCOUNT_REDIRECT_URI,
+        IBERCIVIS_ACCOUNT_MOBILE_REDIRECT_URI,
+        IBERCIVIS_ACCOUNT_ADMIN_PANEL_REDIRECT_URI,
+    ) if uri
 ]
 
 # The name the provider is registered under, and the `provider` of every SocialAccount it creates.
 IBERCIVIS_ACCOUNT_PROVIDER = 'ibercivis'
 
-# Named for what it is meant to do: leave an Ibercivis account as the only way in. What it turns on
-# today, and when to turn it on, is in LOCAL-DEV.md, "An account that already exists". Off,
-# accounts already linked keep signing in.
-IBERCIVIS_ACCOUNT_ONLY = env.bool('IBERCIVIS_ACCOUNT_ONLY', default=False)
+# On, an Ibercivis account is the only way in. If someone signs in with an email already registered
+# here, the site offers to link the two accounts. What it closes is in
+# users/ibercivis_account_only.py; when to turn it on is in LOCAL-DEV.md. Off, accounts already
+# linked keep signing in.
+IBERCIVIS_ACCOUNT_ONLY = checked_ibercivis_account_only(
+    env.bool('IBERCIVIS_ACCOUNT_ONLY', default=False), IBERCIVIS_ACCOUNT_ISSUER,
+)
 
 # What these four declare, and what is refused, is in users/ibercivis_account_settings.py,
 # which the tests call directly.

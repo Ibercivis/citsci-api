@@ -876,3 +876,49 @@ msgstr "Esiste già un account Geonity con questo indirizzo email, quindi non ne
 #: users/ibercivis_account_only.py
 msgid "La dirección de correo de tu cuenta de Geonity se cambia en tu cuenta de Ibercivis."
 msgstr "L'indirizzo email del tuo account Geonity si cambia nel tuo account Ibercivis."
+
+
+#: users/ibercivis_account_only.py
+msgid "Geonity ya no admite contraseñas, registro ni Google propios. Inicia sesión con tu cuenta Ibercivis, con el correo electrónico de tu cuenta de Geonity."
+msgstr "Geonity non accetta più password, registrazioni o accessi Google propri. Accedi con il tuo account Ibercivis, con l'indirizzo email del tuo account Geonity."
+
+#: users/ibercivis_account_only.py
+msgid "Geonity ya no admite registro ni contraseñas propias. Para entrar, usa tu cuenta Ibercivis con el correo electrónico de tu cuenta de Geonity. Si usas la aplicación móvil, actualízala."
+msgstr "Geonity non accetta più registrazioni o password proprie. Per accedere, usa il tuo account Ibercivis con l'indirizzo email del tuo account Geonity. Se usi l'app mobile, aggiornala."
+
+#: users/ibercivis_account_only.py
+msgid "Iniciar sesión"
+msgstr "Accedi"
+
+#: users/admin_sign_in_link.py
+msgid "Este enlace ya no abre la administración: se usó, caducó o no es válido. Pide otro a quien administra el servidor."
+msgstr "Questo link non apre più l'amministrazione: è stato usato, è scaduto o non è valido. Chiedine un altro a chi gestisce il server."
+
+#: users/admin_sign_in_link.py
+msgid "Entrar en la administración"
+msgstr "Entra nell'amministrazione"
+
+#: templates/admin/admin_sign_in_link.html
+#, python-format
+msgid "Entrarás en la administración como <strong>%(username)s</strong>. El enlace deja de funcionar al usarlo."
+msgstr "Entrerai nell'amministrazione come <strong>%(username)s</strong>. Il link smette di funzionare dopo l'uso."
+
+#: templates/admin/admin_sign_in_link.html
+msgid "Entrar"
+msgstr "Entra"
+
+#: templates/admin/ibercivis_account_only.html
+msgid "La administración ya no admite contraseñas."
+msgstr "L'amministrazione non accetta più password."
+
+#: templates/admin/ibercivis_account_only.html
+msgid "Pide a quien administra el servidor un enlace de un solo uso:"
+msgstr "Chiedi a chi gestisce il server un link monouso:"
+
+#: templates/admin/ibercivis_account_only.html
+msgid "tu correo electrónico"
+msgstr "il tuo indirizzo email"
+
+#: templates/admin/ibercivis_account_only.html
+msgid "El enlace abre la administración una vez, durante diez minutos."
+msgstr "Il link apre l'amministrazione una sola volta, entro dieci minuti."

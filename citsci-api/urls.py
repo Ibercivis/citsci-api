@@ -21,7 +21,12 @@ from django.conf.urls.static import static # JORGE: Para poder servir los archiv
 from dj_rest_auth.views import PasswordResetConfirmView
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
+from users.admin_sign_in_link import admin_sign_in
+
 urlpatterns = [
+    # Before the admin's own routes, which would take this address for one of theirs.
+    # See users/admin_sign_in_link.py.
+    path('admin/sign-in/<str:uidb64>/<str:token>/', admin_sign_in, name='admin-sign-in-link'),
     path("admin/", admin.site.urls),
     path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
     path('api/docs/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),

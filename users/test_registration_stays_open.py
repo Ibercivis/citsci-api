@@ -1,6 +1,7 @@
-"""The API keeps creating accounts at `POST /api/users/registration/`; `LOCAL-DEV.md`
-says why. This case is here so that closing the web form is not mistaken for a reason to
-tidy the endpoint away.
+"""The API keeps creating accounts at `POST /api/users/registration/` until
+IBERCIVIS_ACCOUNT_ONLY closes it (`users/test_ibercivis_account_only.py`). This case
+is here so that nobody tidies the endpoint away before then: the mobile app's sign-up
+screen posts to it.
 """
 from django.contrib.auth.models import User
 from django.test import TestCase

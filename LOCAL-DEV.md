@@ -135,7 +135,8 @@ second way in, next to the email and password, and it is off unless these are se
 | `IBERCIVIS_ACCOUNT_CLIENT_ID`, `IBERCIVIS_ACCOUNT_CLIENT_SECRET` | This API's client at the service. |
 | `IBERCIVIS_ACCOUNT_REDIRECT_URI` | The web app's callback page, `<web app>/auth/ibercivis/callback`. |
 | `IBERCIVIS_ACCOUNT_MOBILE_REDIRECT_URI` | The mobile app's callback, a custom scheme on its own name: `es.ibercivis.geonity:/oauth2redirect`. Unset where there is no mobile app to serve. |
-| `IBERCIVIS_ACCOUNT_ONLY` | Off by default. "An account that already exists" below says what `True` does today. |
+| `IBERCIVIS_ACCOUNT_ADMIN_PANEL_REDIRECT_URI` | The admin panel's callback page, `<admin panel>/auth/ibercivis/callback`. Unset where there is no admin panel to serve. |
+| `IBERCIVIS_ACCOUNT_ONLY` | Off by default. "An account that already exists" below says what `True` does. |
 
 The web app sends the person to the service and comes back to its callback page with an
 authorization code. It posts that code, with the PKCE verifier it kept, to
@@ -203,45 +204,55 @@ a placeholder** until the wording shared by the Ibercivis sites is agreed.
 `users/test_mobile_app_contract.py` holds what the mobile app reads from these answers. A build in
 the stores cannot be updated, so nothing it checks is removed or renamed.
 
-**The name `IBERCIVIS_ACCOUNT_ONLY` says what the setting is for, not what it does today.** On, an
-Ibercivis account is meant to be the only way into this site. Today it turns on the link, and it
-makes the Ibercivis account the only place where a person changes their email address:
+**`IBERCIVIS_ACCOUNT_ONLY` makes an Ibercivis account the only way into this site.** On, it turns
+on the link above, and it closes every other way into this site. `users/ibercivis_account_only.py`
+lists each route it closes. Off, each one works as it did, and no password hash is touched.
 
-- allauth's `/accounts/email/` answers 403 with the code `ibercivis_account_only`.
+- The password sign-in, the Google sign-in, confirming an address, following a reset link and
+  changing a password answer 403 with the code `ibercivis_account_only`. So do allauth's pages
+  under `/accounts/`, among them `/accounts/email/`, which changes the address.
+- Registration and the request for a password reset answer 400 with `{"detail": <notice>}` and
+  nothing else. A mobile build already installed shows every value of that answer to its user, so
+  the notice tells them to update the app.
+- `GET /api/users/authentication/sign-in-options/` answers `{"ibercivis_account_only": true}`,
+  without a session. The clients read it to choose which forms to show. "Who am I",
+  `/api/users/authentication/user/`, answers the same field to a signed-in account.
 - In the Django admin, the address is read-only on the user form and on allauth's email addresses.
   Staff cannot add an address or mark one confirmed.
 - Each Ibercivis sign-in copies the address in the ID token onto the account. It changes nothing,
   and writes a warning to the `geonity` log, when another account has that address in any letter
   case, or when the ID token does not say that the service confirmed it.
-- `/api/users/authentication/user/` answers `ibercivis_account_only: true`. The web app's profile
-  page then shows the address read-only, with a link to the Ibercivis account.
+- The web app's profile page shows the address read-only, with a link to the Ibercivis account.
 
-The password sign-in, registration and the Google sign-in stay open. Closing them will read this
-same setting, so the day this site's own sign-in closes needs one change. CitSciSort and OpenRed use
-the same name for the same purpose.
+The setting refuses to start without `IBERCIVIS_ACCOUNT_ISSUER`, because nobody could sign in.
+CitSciSort and OpenRed use the same name for the same purpose.
 
-**Leave the setting off outside local testing.** Nobody turns it on in production before this
-site's own ways in are closed. That happens on the day the Ibercivis sites close their own sign-ins
-together. Turning it off again stops new links. An account already linked keeps signing in through
+**Staff reach the Django admin with a link from the server**, for the reason
+`users/admin_sign_in_link.py` gives:
+
+```sh
+docker compose exec citsci-api python manage.py admin_sign_in_link <address or username>
+```
+
+**Ending every sign-in** is a separate step: `manage.py end_every_sign_in` deletes every API token,
+every session and every stored confirmation link. It refuses to run while the setting is off,
+because everyone it signs out could sign straight back in with a password.
+
+**Leave the setting off outside local testing.** Nobody turns it on in production before the day
+the Ibercivis sites close their own sign-ins together. Until then, registration stays open on the
+API: the mobile app's sign-up screen and its Google button post there. Turning the setting off again
+reopens every way in and stops new links. An account already linked keeps signing in through
 Ibercivis.
 
 To try it locally, sign in with an Ibercivis account at the address of a seeded account. The seeded
 accounts have confirmed addresses.
 
-The admin panel has no Ibercivis sign-in, so it never meets the step.
-
-**`POST /api/users/registration/` stays open**, and that is a decision, not an oversight. The web
-app no longer offers a sign-up form, and the mobile app now offers an Ibercivis sign-in as well,
-but it still creates accounts of its own there. Closing it is a separate change and has not been
-made: the mobile app's own sign-up screen still posts to it, and so does its Google button.
-
-**`POST /api/users/auth/google/` still creates accounts**, for the same reason. The web app keeps
-its Google button, because accounts made through it have no password and no other way in, and
-nothing in that request tells a new address from a returning one. The mobile app calls the same
-endpoint, so refusing sign-ups there would close the mobile app's too.
+The admin panel signs in with an Ibercivis account at its own callback page. The API accepts that
+page only when `IBERCIVIS_ACCOUNT_ADMIN_PANEL_REDIRECT_URI` names it. If the variable is unset and
+the setting is on, nobody can sign in to the admin panel.
 
 `compose.yaml` here sets none of these: started on its own, the API has no service to reach. The
-stack in `Ibercivis/citsci-federation` that runs it next to the service sets all four.
+stack in `Ibercivis/citsci-federation` that runs it next to the service sets all of them.
 
 ## The web app and the admin panel
 

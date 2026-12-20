@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.contrib import admin
+from django.core.exceptions import PermissionDenied
 from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.models import User
 from allauth.account.admin import EmailAddressAdmin
@@ -25,6 +26,17 @@ class CustomUserAdmin(UserAdmin):
         if settings.IBERCIVIS_ACCOUNT_ONLY:
             readonly = (*readonly, 'email')
         return readonly
+
+    def user_change_password(self, request, id, form_url=''):
+        # Closed with IBERCIVIS_ACCOUNT_ONLY on, as the API's own password change is:
+        # users/ibercivis_account_only.py says why.
+        if settings.IBERCIVIS_ACCOUNT_ONLY:
+            raise PermissionDenied
+        return super().user_change_password(request, id, form_url)
+
+    def has_add_permission(self, request):
+        # Closed with IBERCIVIS_ACCOUNT_ONLY on: the form sets a password, as registering does.
+        return not settings.IBERCIVIS_ACCOUNT_ONLY and super().has_add_permission(request)
 
 
 admin.site.unregister(User)
