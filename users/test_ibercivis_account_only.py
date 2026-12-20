@@ -670,6 +670,12 @@ class AnAdminSignInLinkFromTheServer(TestCase):
         with self.assertRaises(CommandError):
             self.link('staff@geonity.invalid')
 
+    def test_it_is_not_made_for_an_empty_address(self):
+        User.objects.create_user('staff2', '', PASSWORD, is_staff=True)
+
+        with self.assertRaises(CommandError):
+            self.link('')
+
     def test_a_link_for_an_account_made_inactive_does_nothing(self):
         link = self.link()
         User.objects.filter(pk=self.staff.pk).update(is_active=False)

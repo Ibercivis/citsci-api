@@ -54,7 +54,9 @@ links = AdminSignInLinkGenerator()
 
 def staff_account(who):
     """The active staff account with `who` as its address or its username, None
-    if there is not exactly one."""
+    if `who` is empty or there is not exactly one."""
+    if not who:
+        return None
     accounts = list(get_user_model().objects.filter(
         Q(email__iexact=who) | Q(username=who), is_staff=True, is_active=True,
     )[:2])
