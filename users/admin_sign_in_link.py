@@ -32,7 +32,6 @@ from django.utils.encoding import force_bytes, force_str
 from django.utils.http import base36_to_int, urlsafe_base64_decode, urlsafe_base64_encode
 from django.utils.translation import gettext
 from django.views.decorators.cache import never_cache
-from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 
 #: How long a link opens the admin for, in seconds.
@@ -78,9 +77,6 @@ def _staff_member(uidb64, token):
     return user
 
 
-# The token in the address protects against CSRF: only the staff member it was
-# made for has it, and it signs in as that member only.
-@csrf_exempt
 @never_cache
 @require_http_methods(['GET', 'POST'])
 def admin_sign_in(request, uidb64, token):

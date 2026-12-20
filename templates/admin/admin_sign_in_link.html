@@ -4,7 +4,7 @@
 {% block content %}
 <div id="content-main">
   <p>{% blocktranslate with username=staff_member.get_username %}Entrarás en la administración como <strong>{{ username }}</strong>. El enlace deja de funcionar al usarlo.{% endblocktranslate %}</p>
-  <form method="post">
+  <form method="post">{% csrf_token %}
     <div class="submit-row">
       <input type="submit" value="{% translate 'Entrar' %}">
     </div>
