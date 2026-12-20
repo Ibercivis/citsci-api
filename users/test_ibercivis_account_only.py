@@ -729,6 +729,7 @@ class TheClientsAskWhichWaysInAreOpen(TestCase):
         self.assertEqual(response.status_code, 200)
 
 
+@override_settings(IBERCIVIS_ACCOUNT_ONLY=False)
 class EndingEverySignIn(SignInCase):
     """`manage.py end_every_sign_in`: every API token, session and stored
     confirmation link issued before it, refused after it."""
