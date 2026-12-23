@@ -115,7 +115,8 @@ reserved `.invalid` domain, so none of them can reach a mailbox.
 `ACCOUNT_EMAIL_VERIFICATION` stays `'mandatory'` as in production, so the seeded accounts are given
 confirmed `EmailAddress` rows and can sign in at once. Each also gets an API token, which is what
 the API authenticates with. Every sign-in is answered with a token of its own, and signing out
-deletes only that one.
+deletes only that one. Staff can also delete one, such as a lost phone's, on the person's page in the
+Django admin.
 
 An account registered by hand through `POST /api/users/registration/` is not confirmed, and that is
 what the inbox is for: the activation mail arrives there, and the link opens a page with a button

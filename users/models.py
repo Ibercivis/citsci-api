@@ -70,16 +70,24 @@ class SignInToken(models.Model):
     """
 
     class Client(models.TextChoices):
-        BROWSER = 'browser'
-        PHONE = 'phone'
+        BROWSER = 'browser', 'Navegador'
+        PHONE = 'phone', 'Móvil'
 
-    key = models.CharField(max_length=40, primary_key=True)
+    # Not editable, so that the admin puts the key in a hidden field and deletes by
+    # key. Otherwise it deletes by the position of the row in the list.
+    key = models.CharField(max_length=40, primary_key=True, editable=False)
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='sign_in_tokens')
-    created = models.DateTimeField(default=timezone.now, editable=False)
+    created = models.DateTimeField('creada', default=timezone.now, editable=False)
     # Set at sign-in and never changed.
-    client = models.CharField(max_length=7, choices=Client.choices, default=Client.BROWSER, editable=False)
+    client = models.CharField(
+        'cliente', max_length=7, choices=Client.choices, default=Client.BROWSER, editable=False,
+    )
     # Renewed at most once a day, so a request does not cost a write.
-    last_used = models.DateTimeField(default=timezone.now)
+    last_used = models.DateTimeField('último uso', default=timezone.now)
+
+    class Meta:
+        verbose_name = 'sesión iniciada'
+        verbose_name_plural = 'sesiones iniciadas'
 
     def save(self, *args, **kwargs):
         if not self.key:
@@ -87,7 +95,8 @@ class SignInToken(models.Model):
         super().save(*args, **kwargs)
 
     def __str__(self):
-        return self.key
+        # Not the key: the admin prints this on the person's page and in its log.
+        return f'Sesión de {self.user} ({self.get_client_display()})'
 
 
 class IbercivisAccountSignOut(models.Model):
@@ -101,6 +110,10 @@ class IbercivisAccountSignOut(models.Model):
         SignInToken, on_delete=models.CASCADE, primary_key=True, related_name='ibercivis_sign_out',
     )
     url = models.TextField()
+
+    def __str__(self):
+        # Not the key, which Django's default text shows: it is this row's primary key too.
+        return f'Cierre en Ibercivis: {self.token}'
 
 
 class IbercivisAccountLink(models.Model):
