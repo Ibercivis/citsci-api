@@ -433,6 +433,8 @@ class TheAddressInTheAdmin(TestCase):
         return self.client.post(f'/admin/auth/user/{self.user.pk}/change/', {
             'username': 'veteran', 'email': 'other@geonity.invalid', 'is_active': 'on',
             'date_joined_0': '2026-01-01', 'date_joined_1': '00:00:00',
+            # The list of the person's sign-ins, here empty.
+            'sign_in_tokens-TOTAL_FORMS': '0', 'sign_in_tokens-INITIAL_FORMS': '0',
         })
 
     def change_allauth_s_address(self):

@@ -5,10 +5,31 @@ from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.models import User
 from allauth.account.admin import EmailAddressAdmin
 from allauth.account.models import EmailAddress
-from .models import Profile
+from rest_framework.authtoken.admin import TokenProxy
+from .models import Profile, SignInToken
 
 
 # --- User admin ---
+
+class SignInTokenInline(admin.TabularInline):
+    """A person's sign-ins, one row each, on that person's page.
+
+    Deleting one signs that client out, such as a lost phone. `SignInToken` has
+    no page of its own: a token's key is its primary key, so the key would be in
+    the URL of that page, and the server's log and the browser's history keep it.
+    """
+
+    model = SignInToken
+    fields = ('client', 'created', 'last_used')
+    readonly_fields = fields
+    extra = 0
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
 
 class CustomUserAdmin(UserAdmin):
     list_display = ('username', 'email', 'first_name', 'last_name', 'is_staff', 'fecha_registro')
@@ -19,6 +40,10 @@ class CustomUserAdmin(UserAdmin):
         return obj.date_joined
     fecha_registro.short_description = 'Fecha de registro'
     fecha_registro.admin_order_field = 'date_joined'
+
+    def get_inlines(self, request, obj):
+        # Not on the form that adds an account, which has no sign-ins yet.
+        return [SignInTokenInline] if obj else []
 
     def get_readonly_fields(self, request, obj=None):
         # Read-only with IBERCIVIS_ACCOUNT_ONLY on: users/ibercivis_account_only.py says why.
@@ -80,3 +105,9 @@ admin.site.register(EmailAddress, CustomEmailAddressAdmin)
 # --- Profile admin ---
 
 admin.site.register(Profile)
+
+
+# --- DRF token admin ---
+
+# DRF's tokens no longer sign anybody in, so DRF's page for them is always empty.
+admin.site.unregister(TokenProxy)
