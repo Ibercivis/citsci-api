@@ -2,12 +2,15 @@
 person's page in the admin.
 """
 import re
+from datetime import timedelta
 
+from django.conf import settings
 from django.contrib.admin.models import LogEntry
 from django.contrib.admin.utils import display_for_value
 from django.contrib.auth.models import Permission, User
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from users.models import IbercivisAccountSignOut, SignInToken
 
@@ -54,6 +57,24 @@ class SignInTokensInTheAdmin(TestCase):
                 response.content.decode(),
                 rf'<input type="hidden" name="sign_in_tokens-\d+-key" value="{token.key}"',
             )
+
+    def test_an_expired_sign_in_is_not_listed(self):
+        now = timezone.now()
+        old_browser = SignInToken.objects.create(
+            user=self.person, client=SignInToken.Client.BROWSER,
+            created=now - settings.SIGN_IN_TOKEN_BROWSER_LIFETIME - timedelta(seconds=1),
+        )
+        idle_phone = SignInToken.objects.create(
+            user=self.person, client=SignInToken.Client.PHONE,
+            last_used=now - settings.SIGN_IN_TOKEN_PHONE_IDLE_LIFETIME - timedelta(seconds=1),
+        )
+
+        response = self.client.get(self.page)
+
+        for token in (old_browser, idle_phone):
+            self.assertNotContains(response, token.key)
+        for token in (self.phone, self.browser):
+            self.assertContains(response, token.key)
 
     def page_seen_by_staff_with(self, *codenames):
         staff = User.objects.create_user('+'.join(codenames), password='pass', is_staff=True)

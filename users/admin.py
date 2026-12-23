@@ -4,9 +4,11 @@ from django.contrib.admin.utils import display_for_value
 from django.core.exceptions import PermissionDenied
 from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.models import User
+from django.utils import timezone
 from allauth.account.admin import EmailAddressAdmin
 from allauth.account.models import EmailAddress
 from rest_framework.authtoken.admin import TokenProxy
+from .authentication import expired
 from .models import Profile, SignInToken
 
 
@@ -24,6 +26,9 @@ class SignInTokenInline(admin.TabularInline):
     fields = ('client', 'created', 'last_use')
     readonly_fields = fields
     extra = 0
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).exclude(expired(timezone.now()))
 
     @admin.display(description='último uso')
     def last_use(self, token):
