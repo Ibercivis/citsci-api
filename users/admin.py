@@ -17,9 +17,13 @@ from .models import Profile, SignInToken
 class SignInTokenInline(admin.TabularInline):
     """A person's sign-ins, one row each, on that person's page.
 
-    Deleting one signs that client out, such as a lost phone. `SignInToken` has
-    no page of its own: a token's key is its primary key, so the key would be in
-    the URL of that page, and the server's log and the browser's history keep it.
+    Deleting one ends the API token of that client, such as a lost phone. It does
+    not end the Django session that a browser also has, which opens this admin for
+    staff: users/session_lifetime.py.
+
+    `SignInToken` has no page of its own: a token's key is its primary key, so the
+    key would be in the URL of that page, and the server's log and the browser's
+    history keep it.
     """
 
     model = SignInToken
