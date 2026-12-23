@@ -4,7 +4,7 @@ person's page in the admin.
 import re
 
 from django.contrib.admin.models import LogEntry
-from django.contrib.auth.models import User
+from django.contrib.auth.models import Permission, User
 from django.test import TestCase
 from django.urls import reverse
 
@@ -51,6 +51,29 @@ class SignInTokensInTheAdmin(TestCase):
                 response.content.decode(),
                 rf'<input type="hidden" name="sign_in_tokens-\d+-key" value="{token.key}"',
             )
+
+    def page_seen_by_staff_with(self, *codenames):
+        staff = User.objects.create_user('+'.join(codenames), password='pass', is_staff=True)
+        staff.user_permissions.set(Permission.objects.filter(codename__in=codenames))
+        self.client.force_login(staff)
+        return self.client.get(self.page)
+
+    def test_only_staff_who_can_sign_a_client_out_see_the_list(self):
+        for codenames in (
+            ('view_user', 'view_signintoken'),
+            ('change_user', 'view_signintoken'),
+            ('view_user', 'delete_signintoken'),
+        ):
+            with self.subTest(codenames):
+                response = self.page_seen_by_staff_with(*codenames)
+
+                self.assertContains(response, 'ada')
+                self.assertNotContains(response, self.phone.key)
+
+        response = self.page_seen_by_staff_with('change_user', 'delete_signintoken')
+
+        self.assertContains(response, self.phone.key, count=1)
+        self.assertContains(response, 'type="checkbox" name="sign_in_tokens-', count=2)
 
     def test_deleting_a_sign_in_there_signs_out_that_client_only(self):
         for token in (self.phone, self.browser):

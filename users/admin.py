@@ -30,6 +30,10 @@ class SignInTokenInline(admin.TabularInline):
     def has_change_permission(self, request, obj=None):
         return False
 
+    def has_view_permission(self, request, obj=None):
+        # The list is for signing a client out, so only for staff who can do that.
+        return self.has_delete_permission(request, obj) and request.user.has_perm('auth.change_user')
+
 
 class CustomUserAdmin(UserAdmin):
     list_display = ('username', 'email', 'first_name', 'last_name', 'is_staff', 'fecha_registro')
