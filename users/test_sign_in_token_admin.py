@@ -4,6 +4,7 @@ person's page in the admin.
 import re
 
 from django.contrib.admin.models import LogEntry
+from django.contrib.admin.utils import display_for_value
 from django.contrib.auth.models import Permission, User
 from django.test import TestCase
 from django.urls import reverse
@@ -42,8 +43,10 @@ class SignInTokensInTheAdmin(TestCase):
 
         for client in ('Móvil', 'Navegador'):
             self.assertContains(response, f'<td class="field-client"><p>{client}</p></td>', html=True)
-        for column in ('field-created', 'field-last_used'):
-            self.assertContains(response, f'<td class="{column}">', count=2)
+        self.assertContains(response, '<td class="field-created">', count=2)
+        # Only a phone's use is recorded.
+        last_uses = re.findall(r'<td class="field-last_use">\s*<p>(.*?)</p>', response.content.decode())
+        self.assertCountEqual(last_uses, [display_for_value(self.phone.last_used, '-'), '-'])
         for token in (self.phone, self.browser):
             # Once, in the row's hidden field.
             self.assertContains(response, token.key, count=1)
