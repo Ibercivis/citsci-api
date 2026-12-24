@@ -255,6 +255,29 @@ the setting is on, nobody can sign in to the admin panel.
 `compose.yaml` here sets none of these: started on its own, the API has no service to reach. The
 stack in `Ibercivis/citsci-federation` that runs it next to the service sets all of them.
 
+## The test suite
+
+```sh
+docker compose build citsci-api
+docker compose run --rm citsci-api python manage.py test
+```
+
+`.github/workflows/tests.yml` runs the same suite on every pull request into `federation`. To run
+one module, add its name to the command: `test users.test_mobile_app_contract`.
+
+The suite needs three things, and `compose.yaml` gives all of them:
+
+- **PostGIS.** The observations have a point on the map, so SQLite is not enough. The tests create
+  their own databases and delete them at the end. They do not touch the sample data.
+- **Redis.** Some tests put a job in the queue. They use database 15, which no worker reads.
+- **The variables that `settings.py` reads without a default**, such as `BASE_URL` and `FROM_EMAIL`.
+  Without them, `manage.py` does not start.
+
+It does not need the internet.
+
+`--parallel` makes the suite faster, but use it only while every test passes. When a test fails,
+Django needs the package `tblib` to show the error, and `requirements.txt` does not have it.
+
 ## The web app and the admin panel
 
 They live in [`Ibercivis/Geonity`](https://github.com/Ibercivis/Geonity), branch `federation`. See
