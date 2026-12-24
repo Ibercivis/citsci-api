@@ -1,0 +1,29 @@
+# Runs the test suite in the containers of `compose.yaml`, so the versions of Python, PostGIS and Redis are written there
+# and in the `Dockerfile`, not here. `LOCAL-DEV.md`, "The test suite", says what
+# the suite needs.
+
+name: tests
+
+on:
+  push:
+    branches: [federation]
+  pull_request:
+    branches: [federation]
+
+permissions:
+  contents: read
+
+jobs:
+  suite:
+    name: manage.py test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build the image
+        run: docker compose build citsci-api
+
+      # Compose starts PostGIS and Redis first, and waits until both are healthy.
+      - name: Run the tests
+        run: docker compose run --rm -T citsci-api python manage.py test --noinput --verbosity 2
