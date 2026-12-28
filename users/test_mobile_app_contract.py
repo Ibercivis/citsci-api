@@ -168,9 +168,11 @@ class TheOldestBuildAccepted(TestCase):
         self.assertEqual(response.json()['minimum_build'], 20)
         self.assertEqual(response.json()['download_url'], 'https://geonity.test/app/')
 
+    @override_settings(MINIMUM_APP_BUILD=0)
     def test_every_build_is_accepted_until_somebody_sets_a_minimum(self):
         self.assertEqual(self.ask().json()['minimum_build'], 0)
 
+    @override_settings(APP_DOWNLOAD_URL='')
     def test_without_a_download_page_the_address_is_empty(self):
         """The app then opens its page in the store of the phone."""
         self.assertEqual(self.ask().json()['download_url'], '')
