@@ -31,4 +31,4 @@ class MinimumAppBuildView(APIView):
         return Response({
             'minimum_build': settings.MINIMUM_APP_BUILD,
             'download_url': settings.APP_DOWNLOAD_URL,
-        })
+        }, headers={'Cache-Control': 'no-store'})

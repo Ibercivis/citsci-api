@@ -153,4 +153,4 @@ class SignInOptionsView(APIView):
         return Response({
             'ibercivis_account_only': settings.IBERCIVIS_ACCOUNT_ONLY,
             'app_sign_in': app_sign_in(),
-        })
+        }, headers={'Cache-Control': 'no-store'})
