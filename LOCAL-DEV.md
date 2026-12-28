@@ -150,7 +150,7 @@ browser and is handed the code back at its own scheme, then posts `code`, `code_
 `redirect_uri` to the same endpoint. The secret and the ID token stay on this side; the app reads
 neither. The app has no copy of the service's address. It reads the issuer and the client id from
 `app_sign_in` in the sign-in options, which is null while `IBERCIVIS_ACCOUNT_MOBILE_REDIRECT_URI`
-is empty.
+is empty. If it is null and `IBERCIVIS_ACCOUNT_ONLY` is on, nobody can sign in from the app.
 
 So the callback a sign-in was issued to is **named by whoever posts and checked against the two
 variables above** — a `redirect_uri` outside them is refused with 400 before the code is redeemed.
