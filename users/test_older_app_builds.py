@@ -105,6 +105,17 @@ class WhileTheOtherWaysInAreOpen(OlderBuildCase):
         self.assertEqual(self.ids(PROJECTS), [self.project.pk])
         self.assertEqual(self.get(THE_NOTICE).status_code, 404)
 
+    def test_a_token_that_was_deleted_still_gets_a_401_and_no_notice(self):
+        response = self.get(MY_PROJECTS, key='deleted')
+
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(list(response.json()), ['detail'])
+
+    @override_settings(IBERCIVIS_ACCOUNT_ONLY=True)
+    def test_with_both_settings_on_the_notice_is_alone_and_appears_once(self):
+        self.assertEqual(self.ids(PROJECTS), [0])
+        self.assertEqual(self.ids(MY_PROJECTS), [0])
+
 
 @override_settings(IBERCIVIS_ACCOUNT_ONLY=True)
 class OnceOnlyAnIbercivisAccountIsAccepted(OlderBuildCase):
