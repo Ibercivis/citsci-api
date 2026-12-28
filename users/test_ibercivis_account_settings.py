@@ -184,13 +184,7 @@ class WhatSettingsReads(SimpleTestCase):
         self.assertIn('ImproperlyConfigured', checked.stderr)
         self.assertIn('IBERCIVIS_ACCOUNT_CLIENT_ID', checked.stderr)
 
-    def test_the_mobile_app_s_two_variables_arrive_too(self):
-        read = manage_py(
-            'diffsettings', MINIMUM_APP_BUILD='20', APP_DOWNLOAD_URL='https://geonity.test/app/',
-        )
-        lines = read.stdout.splitlines()
+    def test_the_oldest_build_of_the_mobile_app_arrives_too(self):
+        lines = manage_py('diffsettings', MINIMUM_APP_BUILD='20').stdout.splitlines()
 
         self.assertTrue(any(line.startswith('MINIMUM_APP_BUILD = 20') for line in lines))
-        self.assertTrue(any(
-            line.startswith("APP_DOWNLOAD_URL = 'https://geonity.test/app/'") for line in lines
-        ))

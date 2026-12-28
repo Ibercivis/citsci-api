@@ -343,10 +343,9 @@ IBERCIVIS_ACCOUNT_REDIRECT_URIS = [
     ) if uri
 ]
 
-# The mobile app: the oldest build number accepted, and a page to download a newer one from in place
-# of the Play Store. See users/minimum_app_build.py. 0 accepts every build.
+# The oldest build number of the mobile app accepted. See users/minimum_app_build.py. 0 accepts
+# every build.
 MINIMUM_APP_BUILD = env.int('MINIMUM_APP_BUILD', default=0)
-APP_DOWNLOAD_URL = env('APP_DOWNLOAD_URL', default='')
 
 # The name the provider is registered under, and the `provider` of every SocialAccount it creates.
 IBERCIVIS_ACCOUNT_PROVIDER = 'ibercivis'

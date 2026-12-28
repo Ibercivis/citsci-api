@@ -160,22 +160,16 @@ class TheOldestBuildAccepted(TestCase):
     def ask(self, **headers):
         return APIClient().get('/api/minimum-app-build/', **FROM_THE_APP, **headers)
 
-    @override_settings(MINIMUM_APP_BUILD=20, APP_DOWNLOAD_URL='https://geonity.test/app/')
-    def test_it_answers_the_build_number_and_where_to_update(self):
+    @override_settings(MINIMUM_APP_BUILD=20)
+    def test_it_answers_the_build_number(self):
         response = self.ask()
 
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(response.json()['minimum_build'], 20)
-        self.assertEqual(response.json()['download_url'], 'https://geonity.test/app/')
 
     @override_settings(MINIMUM_APP_BUILD=0)
     def test_every_build_is_accepted_until_somebody_sets_a_minimum(self):
         self.assertEqual(self.ask().json()['minimum_build'], 0)
-
-    @override_settings(APP_DOWNLOAD_URL='')
-    def test_without_a_download_page_the_address_is_empty(self):
-        """The app then opens its page in the store of the phone."""
-        self.assertEqual(self.ask().json()['download_url'], '')
 
     def test_a_token_that_no_longer_exists_does_not_stop_it_answering(self):
         response = self.ask(HTTP_AUTHORIZATION='Token deleted-long-ago')

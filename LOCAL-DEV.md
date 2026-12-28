@@ -262,8 +262,8 @@ stack in `Ibercivis/citsci-federation` that runs it next to the service sets all
 
 Set `MINIMUM_APP_BUILD` to stop older builds of the app at launch, with a message to update.
 `users/minimum_app_build.py` says how a build compares itself, and what a launch without an answer
-does. The message opens the app's page in the store. On Android, `APP_DOWNLOAD_URL` replaces that
-page if it is set. Builds published before this check never ask, so the setting does not stop them.
+does. The message opens the app's page in the store. Builds published before this check never ask,
+so the setting does not stop them.
 
 ## The test suite
 
