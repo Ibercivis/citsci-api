@@ -123,6 +123,8 @@ class IbercivisAccountOnlyMiddleware:
 
 def app_sign_in():
     """The service and this API's client there, or None if the mobile app cannot use it."""
+    # The client id needs no check here: with an issuer and no client id, the API does not
+    # start (`ibercivis_account_provider` in users/ibercivis_account_settings.py).
     if not (settings.IBERCIVIS_ACCOUNT_ISSUER and settings.IBERCIVIS_ACCOUNT_MOBILE_REDIRECT_URI):
         return None
     return {

@@ -856,6 +856,7 @@ OPEN_WITH_THE_SETTING_ON = {
     'rest_logout': 'ends a sign-in',
     'sign-in-options': 'says whether this setting is on',
     'minimum-app-build': 'says which builds of the mobile app are too old, and signs nobody in',
+    'update-notice-cover': 'a picture',
     'schema': 'the API description',
     'swagger-ui': 'the API description',
     'rest_user_details': "the signed-in account's own details, which set no password",
