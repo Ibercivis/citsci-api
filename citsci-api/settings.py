@@ -104,6 +104,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "allauth.account.middleware.AccountMiddleware",
+    "users.older_app_builds.OlderAppBuildsMiddleware",
     "users.ibercivis_account_only.IbercivisAccountOnlyMiddleware",
 ]
 
@@ -347,6 +348,10 @@ IBERCIVIS_ACCOUNT_REDIRECT_URIS = [
 # of the Play Store. See users/minimum_app_build.py. 0 accepts every build.
 MINIMUM_APP_BUILD = env.int('MINIMUM_APP_BUILD', default=0)
 APP_DOWNLOAD_URL = env('APP_DOWNLOAD_URL', default='')
+
+# On, builds of the mobile app that never ask for the oldest build accepted find a notice to update
+# above their projects. See users/older_app_builds.py.
+OLDER_APP_BUILDS_NOTICE = env.bool('OLDER_APP_BUILDS_NOTICE', default=False)
 
 # The name the provider is registered under, and the `provider` of every SocialAccount it creates.
 IBERCIVIS_ACCOUNT_PROVIDER = 'ibercivis'

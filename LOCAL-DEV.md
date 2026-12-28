@@ -265,6 +265,19 @@ Set `MINIMUM_APP_BUILD` to stop older builds of the app at launch, with a messag
 does. The message opens the app's page in the store. On Android, `APP_DOWNLOAD_URL` replaces that
 page if it is set. Builds published before this check never ask, so the setting does not stop them.
 
+What those builds get instead is in `users/older_app_builds.py`:
+
+- `OLDER_APP_BUILDS_NOTICE=True` puts a notice to update above the projects they list. Turn it on
+  when the new release can be downloaded from both stores, and not before: the notice links there.
+- `IBERCIVIS_ACCOUNT_ONLY=True` leaves that notice alone on their home screen, whatever the first
+  setting says.
+
+To see what they get, send what they send:
+
+```sh
+curl -H 'User-Agent: Dart/3.10 (dart:io)' -H 'Accept-Language: en' http://localhost:8000/api/project/0/
+```
+
 ## The test suite
 
 ```sh
