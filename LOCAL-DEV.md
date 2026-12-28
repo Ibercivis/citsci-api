@@ -272,7 +272,7 @@ docker compose build citsci-api
 docker compose run --rm citsci-api python manage.py test
 ```
 
-`.github/workflows/tests.yml` runs the same suite on every pull request into `federation`. To run
+`.github/workflows/tests.yml` runs the same suite on every pull request into `federation` or `main`. To run
 one module, add its name to the command: `test users.test_mobile_app_contract`.
 
 The suite needs three things, and `compose.yaml` gives all of them:

@@ -34,6 +34,8 @@ WORDING_FIELDS = {'version', 'title', 'body', 'terms', 'decline_note', 'accept',
     IBERCIVIS_ACCOUNT_REDIRECT_URIS=[THE_APPS_CALLBACK],
 )
 class WhatTheMobileAppReads(SignInCase):
+    CLIENT_HEADERS = FROM_THE_APP
+
     def sign_in_from_the_app(self):
         return self.sign_in(redirect_uri=THE_APPS_CALLBACK)
 
@@ -88,7 +90,7 @@ class WhatTheMobileAppReads(SignInCase):
         response = APIClient().post(LINK, {
             'link_ticket': offer['link_ticket'],
             'wording': offer['wording']['version'],
-        }, format='json')
+        }, format='json', **FROM_THE_APP)
 
         self.assertEqual(response.status_code, 200, response.content)
         self.assertIsInstance(response.json()['key'], str)
@@ -101,7 +103,7 @@ class WhatTheMobileAppReads(SignInCase):
         response = APIClient().post(LINK, {
             'link_ticket': offer['link_ticket'],
             'wording': 'not-the-version-it-carried',
-        }, format='json')
+        }, format='json', **FROM_THE_APP)
 
         self.assertEqual(response.status_code, 400, response.content)
         self.assertNotIn('key', response.json())
