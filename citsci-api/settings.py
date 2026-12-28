@@ -318,6 +318,9 @@ SOCIALACCOUNT_PROVIDERS = {
 # issuer to reach, so a deployment without one is exactly what it was.
 IBERCIVIS_ACCOUNT_ISSUER = env('IBERCIVIS_ACCOUNT_ISSUER', default='')
 
+# This API's client at the service, which the mobile app signs in through too.
+IBERCIVIS_ACCOUNT_CLIENT_ID = env('IBERCIVIS_ACCOUNT_CLIENT_ID', default='')
+
 # The web app's callback page, and the default below.
 IBERCIVIS_ACCOUNT_REDIRECT_URI = env('IBERCIVIS_ACCOUNT_REDIRECT_URI', default='')
 
@@ -340,6 +343,10 @@ IBERCIVIS_ACCOUNT_REDIRECT_URIS = [
     ) if uri
 ]
 
+# The oldest build number of the mobile app accepted. See users/minimum_app_build.py. 0 accepts
+# every build.
+MINIMUM_APP_BUILD = env.int('MINIMUM_APP_BUILD', default=0)
+
 # The name the provider is registered under, and the `provider` of every SocialAccount it creates.
 IBERCIVIS_ACCOUNT_PROVIDER = 'ibercivis'
 
@@ -356,7 +363,7 @@ IBERCIVIS_ACCOUNT_ONLY = checked_ibercivis_account_only(
 _ibercivis_account = ibercivis_account_provider(
     {
         'IBERCIVIS_ACCOUNT_ISSUER': IBERCIVIS_ACCOUNT_ISSUER,
-        'IBERCIVIS_ACCOUNT_CLIENT_ID': env('IBERCIVIS_ACCOUNT_CLIENT_ID', default=''),
+        'IBERCIVIS_ACCOUNT_CLIENT_ID': IBERCIVIS_ACCOUNT_CLIENT_ID,
         'IBERCIVIS_ACCOUNT_CLIENT_SECRET': env('IBERCIVIS_ACCOUNT_CLIENT_SECRET', default=''),
         'IBERCIVIS_ACCOUNT_REDIRECT_URI': IBERCIVIS_ACCOUNT_REDIRECT_URI,
     },

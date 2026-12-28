@@ -15,6 +15,7 @@ from users.ibercivis_account import (
     AcceptIbercivisAccountLinkView, IbercivisAccountLoginView, IbercivisAccountLogoutView,
 )
 from users.ibercivis_account_only import SignInOptionsView
+from users.minimum_app_build import MinimumAppBuildView
 
 urlpatterns = [
     path('users/activate-account/<str:key>/', ActivateAccountView.as_view(), name='activate-account'),
@@ -31,6 +32,8 @@ urlpatterns = [
     path('users/authentication/logout/', IbercivisAccountLogoutView.as_view(), name='rest_logout'),
     # Which ways in are open. See users/ibercivis_account_only.py.
     path('users/authentication/sign-in-options/', SignInOptionsView.as_view(), name='sign-in-options'),
+    # The oldest build of the mobile app accepted. See users/minimum_app_build.py.
+    path('minimum-app-build/', MinimumAppBuildView.as_view(), name='minimum-app-build'),
     path('users/authentication/', include('dj_rest_auth.urls')),
     path('users/authentication/password/reset/', include('django.contrib.auth.urls')),
     path('users/authentication/password/reset/confirm/<str:uidb64>/<str:token>', PasswordResetConfirmView.as_view(), name='password_reset_confirm'),

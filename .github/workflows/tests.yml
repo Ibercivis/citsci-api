@@ -6,9 +6,9 @@ name: tests
 
 on:
   push:
-    branches: [federation]
+    branches: [federation, main]
   pull_request:
-    branches: [federation]
+    branches: [federation, main]
 
 permissions:
   contents: read

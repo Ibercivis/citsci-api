@@ -121,13 +121,28 @@ class IbercivisAccountOnlyMiddleware:
         return _refusal(request, view_name)
 
 
+def app_sign_in():
+    """The service and this API's client there, or None if the mobile app cannot use it."""
+    if not (settings.IBERCIVIS_ACCOUNT_ISSUER and settings.IBERCIVIS_ACCOUNT_MOBILE_REDIRECT_URI):
+        return None
+    return {
+        'issuer': settings.IBERCIVIS_ACCOUNT_ISSUER,
+        'client_id': settings.IBERCIVIS_ACCOUNT_CLIENT_ID,
+    }
+
+
 class SignInOptionsView(APIView):
     """
     GET /api/users/authentication/sign-in-options/
 
-    Response: `{"ibercivis_account_only": true}` while the setting is on. A
-    client reads it before anybody signs in, to decide whether to show the
-    password form, registration, the password reset and the Google button.
+    Response: `{"ibercivis_account_only": true, "app_sign_in": {"issuer": ...,
+    "client_id": ...}}` while the setting is on. A client reads it before
+    anybody signs in, to decide whether to show the password form,
+    registration, the password reset and the Google button.
+
+    `app_sign_in` is where the mobile app opens the Ibercivis sign-in. It is
+    answered with the setting off too, for the people who test that sign-in from
+    the app. It is null when the app cannot sign in that way here.
     """
     permission_classes = [AllowAny]
     # A client signed in before the tokens were revoked still sends its token,
@@ -135,4 +150,7 @@ class SignInOptionsView(APIView):
     authentication_classes = []
 
     def get(self, request):
-        return Response({'ibercivis_account_only': settings.IBERCIVIS_ACCOUNT_ONLY})
+        return Response({
+            'ibercivis_account_only': settings.IBERCIVIS_ACCOUNT_ONLY,
+            'app_sign_in': app_sign_in(),
+        }, headers={'Cache-Control': 'no-store'})

@@ -1,0 +1,32 @@
+"""The oldest build of the mobile app this API accepts.
+
+The app asks at every launch. A build with a lower number than
+`MINIMUM_APP_BUILD` shows a message to update and goes no further. A launch that
+gets no answer starts as usual, because observations are also made with no
+network.
+
+It compares the build number and not the version. Every release must raise that
+number on both platforms. Google Play refuses a build that does not, but the App
+Store accepts a lower number in a new version.
+"""
+from django.conf import settings
+from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+
+class MinimumAppBuildView(APIView):
+    """
+    GET /api/minimum-app-build/
+
+    Response: `{"minimum_build": 0}`. With 0, every build is accepted. The app
+    sends its user to its page in the phone's store.
+    """
+    permission_classes = [AllowAny]
+    # The app may send a token that was deleted, and a 401 would hide the answer.
+    authentication_classes = []
+
+    def get(self, request):
+        return Response(
+            {'minimum_build': settings.MINIMUM_APP_BUILD}, headers={'Cache-Control': 'no-store'},
+        )

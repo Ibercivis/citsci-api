@@ -93,11 +93,14 @@ class SignInCase(TestCase):
         self.addCleanup(self.service.stop)
         self.addCleanup(self.service.reset)
 
+    #: What the client sends with every request. A browser sends nothing of its own.
+    CLIENT_HEADERS = {}
+
     def sign_in(self, id_token=None, language='es', **posted):
         self.the_service_answers(id_token or an_id_token())
         body = {'code': 'an-authorization-code', 'code_verifier': 'the-verifier', **posted}
         body = {name: value for name, value in body.items() if value is not None}
-        headers = {'HTTP_ACCEPT_LANGUAGE': language} if language else {}
+        headers = {**self.CLIENT_HEADERS, **({'HTTP_ACCEPT_LANGUAGE': language} if language else {})}
         return APIClient().post(SIGN_IN, body, format='json', **headers)
 
     def the_service_answers(self, id_token):

@@ -148,7 +148,9 @@ sign-in answers with. `/api/users/authentication/user/` then shows `ibercivis_ac
 **The mobile app does the same thing at a different callback.** It opens the service in the system
 browser and is handed the code back at its own scheme, then posts `code`, `code_verifier` and
 `redirect_uri` to the same endpoint. The secret and the ID token stay on this side; the app reads
-neither.
+neither. The app has no copy of the service's address. It reads the issuer and the client id from
+`app_sign_in` in the sign-in options, which is null while `IBERCIVIS_ACCOUNT_MOBILE_REDIRECT_URI`
+is empty. If it is null and `IBERCIVIS_ACCOUNT_ONLY` is on, nobody can sign in from the app.
 
 So the callback a sign-in was issued to is **named by whoever posts and checked against the two
 variables above** — a `redirect_uri` outside them is refused with 400 before the code is redeemed.
@@ -215,8 +217,9 @@ lists each route it closes. Off, each one works as it did, and no password hash 
 - Registration and the request for a password reset answer 400 with `{"detail": <notice>}` and
   nothing else. A mobile build already installed shows every value of that answer to its user, so
   the notice tells them to update the app.
-- `GET /api/users/authentication/sign-in-options/` answers `{"ibercivis_account_only": true}`,
-  without a session. The clients read it to choose which forms to show. "Who am I",
+- `GET /api/users/authentication/sign-in-options/` answers `ibercivis_account_only: true`,
+  without a session. The clients read it to choose which forms to show. The mobile app reads
+  `app_sign_in` there too, with the setting on or off. "Who am I",
   `/api/users/authentication/user/`, answers the same field to a signed-in account.
 - In the Django admin, the address is read-only on the user form and on allauth's email addresses.
   Staff cannot add an address or mark one confirmed.
@@ -255,6 +258,13 @@ the setting is on, nobody can sign in to the admin panel.
 `compose.yaml` here sets none of these: started on its own, the API has no service to reach. The
 stack in `Ibercivis/citsci-federation` that runs it next to the service sets all of them.
 
+### The oldest build of the mobile app
+
+Set `MINIMUM_APP_BUILD` to stop older builds of the app at launch, with a message to update.
+`users/minimum_app_build.py` says how a build compares itself, and what a launch without an answer
+does. The message opens the app's page in the store. Builds published before this check never ask,
+so the setting does not stop them.
+
 ## The test suite
 
 ```sh
@@ -262,7 +272,7 @@ docker compose build citsci-api
 docker compose run --rm citsci-api python manage.py test
 ```
 
-`.github/workflows/tests.yml` runs the same suite on every pull request into `federation`. To run
+`.github/workflows/tests.yml` runs the same suite on every pull request into `federation` or `main`. To run
 one module, add its name to the command: `test users.test_mobile_app_contract`.
 
 The suite needs three things, and `compose.yaml` gives all of them:
