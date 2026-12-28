@@ -1,4 +1,4 @@
-"""What the API answers to builds of the mobile app that cannot be updated for it.
+"""How the API tells the older builds of the mobile app to update.
 
 Builds published before the app sent `X-Citsci-App` never ask for the oldest
 build accepted (`minimum_app_build.py`), so nothing stops them at launch. They
@@ -88,7 +88,7 @@ EMPTY_LISTS = frozenset({
 SIGN_INS = frozenset({'rest_login', 'google_login'})
 
 #: Answered by the view itself. `ibercivis_account_only.py` refuses the first two.
-LEFT_ALONE = frozenset({'rest_register', 'rest_password_reset', 'update-notice-cover'})
+ANSWERED_BY_THEIR_VIEW = frozenset({'rest_register', 'rest_password_reset', 'update-notice-cover'})
 
 
 def is_older_build(request):
@@ -99,7 +99,7 @@ def is_older_build(request):
 
 
 def the_notice(request):
-    """The project that is no project, as the list and the detail both answer it.
+    """The project that does not exist, as the list and the detail both answer it.
 
     It has ended, so the app offers no way to contribute. It has no `field_form`,
     without which the app cannot keep it for offline use.
@@ -123,7 +123,7 @@ def the_notice(request):
     }
 
 
-def _answer_instead(request, match):
+def _answer_while_closed(request, match):
     """What an older build gets while only an Ibercivis account is accepted."""
     name = match.view_name
     if request.method == 'POST' and name in SIGN_INS:
@@ -152,7 +152,7 @@ class OlderAppBuildsMiddleware:
 
     def process_view(self, request, view_func, view_args, view_kwargs):
         match = request.resolver_match
-        if not is_older_build(request) or not match.route.startswith('api/') or match.view_name in LEFT_ALONE:
+        if not is_older_build(request) or not match.route.startswith('api/') or match.view_name in ANSWERED_BY_THEIR_VIEW:
             return None
         closed = settings.IBERCIVIS_ACCOUNT_ONLY
         if (
@@ -162,7 +162,7 @@ class OlderAppBuildsMiddleware:
             and view_kwargs['pk'] == NOTICE_ID
         ):
             return JsonResponse(the_notice(request))
-        return _answer_instead(request, match) if closed else None
+        return _answer_while_closed(request, match) if closed else None
 
     def process_template_response(self, request, response):
         """Adds the notice to the real projects, before the answer is written out."""

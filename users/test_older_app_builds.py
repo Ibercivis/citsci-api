@@ -1,4 +1,4 @@
-"""What the builds of the mobile app published before `X-Citsci-App` are answered.
+"""What the API answers to a build of the mobile app that sends no `X-Citsci-App`.
 
 `older_app_builds.py` says why. Each request below is one that such a build
 makes, with the headers it sends.
