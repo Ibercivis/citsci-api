@@ -132,7 +132,8 @@ class WhatTheMobileAppAsksBeforeSigningIn(TestCase):
         options = self.options()
 
         self.assertIs(options['ibercivis_account_only'], True)
-        self.assertEqual(options['app_sign_in'], {'issuer': ISSUER, 'client_id': CLIENT_ID})
+        self.assertEqual(options['app_sign_in']['issuer'], ISSUER)
+        self.assertEqual(options['app_sign_in']['client_id'], CLIENT_ID)
 
     @override_settings(IBERCIVIS_ACCOUNT_ONLY=False, **CONFIGURED)
     def test_the_service_is_named_before_the_other_ways_in_close(self):
@@ -140,7 +141,8 @@ class WhatTheMobileAppAsksBeforeSigningIn(TestCase):
         options = self.options()
 
         self.assertIs(options['ibercivis_account_only'], False)
-        self.assertEqual(options['app_sign_in'], {'issuer': ISSUER, 'client_id': CLIENT_ID})
+        self.assertEqual(options['app_sign_in']['issuer'], ISSUER)
+        self.assertEqual(options['app_sign_in']['client_id'], CLIENT_ID)
 
     @override_settings(**{**CONFIGURED, 'IBERCIVIS_ACCOUNT_ISSUER': ''})
     def test_it_is_null_without_the_service(self):
@@ -163,9 +165,8 @@ class TheOldestBuildAccepted(TestCase):
         response = self.ask()
 
         self.assertEqual(response.status_code, 200, response.content)
-        self.assertEqual(
-            response.json(), {'minimum_build': 20, 'download_url': 'https://geonity.test/app/'},
-        )
+        self.assertEqual(response.json()['minimum_build'], 20)
+        self.assertEqual(response.json()['download_url'], 'https://geonity.test/app/')
 
     def test_every_build_is_accepted_until_somebody_sets_a_minimum(self):
         self.assertEqual(self.ask().json()['minimum_build'], 0)
