@@ -269,8 +269,8 @@ What those builds get instead is in `users/older_app_builds.py`:
 
 - `OLDER_APP_BUILDS_NOTICE=True` puts a notice to update above the projects they list. Turn it on
   when the new release can be downloaded from both stores, and not before: the notice links there.
-- `IBERCIVIS_ACCOUNT_ONLY=True` leaves that notice alone on their home screen, whatever the first
-  setting says.
+- `IBERCIVIS_ACCOUNT_ONLY=True` sends that notice and no real project, whatever the first setting
+  says. The app still shows the projects that its user downloaded for offline use.
 
 To see what they get, send what they send:
 

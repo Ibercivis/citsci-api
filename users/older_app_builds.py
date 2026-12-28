@@ -7,7 +7,8 @@ a project that does not exist, `NOTICE_ID`, tells their users to update.
 
 - `OLDER_APP_BUILDS_NOTICE` puts it above the real projects. Everything else
   works as it did.
-- `IBERCIVIS_ACCOUNT_ONLY` leaves it alone on the home screen. These builds
+- `IBERCIVIS_ACCOUNT_ONLY` sends it alone, without the real projects. The app
+  still adds the projects that its user downloaded for offline use. These builds
   cannot sign in with an Ibercivis account, and a refused password would only
   say that the password is wrong.
 
