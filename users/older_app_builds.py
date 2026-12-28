@@ -105,11 +105,13 @@ def the_notice(request):
     without which the app cannot keep it for offline use.
     """
     language = get_language()
-    cover = reverse('update-notice-cover', args=[language if language in NAME else 'en'])
+    if language not in NAME:
+        language = 'en'
+    cover = reverse('update-notice-cover', args=[language])
     return {
         'id': NOTICE_ID,
-        'name': {**NAME, 'default': NAME['en']},
-        'description': {**DESCRIPTION, 'default': DESCRIPTION['en']},
+        'name': {**NAME, 'default': NAME[language]},
+        'description': {**DESCRIPTION, 'default': DESCRIPTION[language]},
         'cover': [{'image': request.build_absolute_uri(cover)}],
         'creator': None,
         'organizations': [],

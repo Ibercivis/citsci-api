@@ -80,6 +80,13 @@ class WhileTheOtherWaysInAreOpen(OlderBuildCase):
 
         self.assertTrue(cover['image'].endswith('/en.png'))
 
+    def test_a_language_the_api_does_not_have_gets_cover_and_text_in_spanish(self):
+        notice = self.get(THE_NOTICE, {**OLDER_BUILD, 'HTTP_ACCEPT_LANGUAGE': 'ca'}).json()
+
+        self.assertTrue(notice['cover'][0]['image'].endswith('/es.png'))
+        self.assertEqual(notice['name']['default'], notice['name']['es'])
+        self.assertEqual(notice['description']['default'], notice['description']['es'])
+
     def test_nobody_else_sees_it(self):
         for headers in (NEW_RELEASE, BROWSER):
             self.assertEqual(self.ids(PROJECTS, headers), [self.project.pk])
