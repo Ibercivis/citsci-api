@@ -12,8 +12,9 @@ a project that does not exist, `NOTICE_ID`, tells their users to update.
   cannot sign in with an Ibercivis account, and a refused password would only
   say that the password is wrong.
 
-With `IBERCIVIS_ACCOUNT_ONLY` on, no request of an older build reaches a view,
-except the two that `ibercivis_account_only.py` refuses with a notice. So:
+With `IBERCIVIS_ACCOUNT_ONLY` on, the only API view that an older build reaches
+is the notice's cover. `ibercivis_account_only.py` refuses the registration and
+the password reset with a notice of its own. So:
 
 - The password and the Google sign-in answer everybody with `NOBODYS_TOKEN`,
   without looking at what was sent. It is no row of `SignInToken`, and nobody
@@ -88,8 +89,8 @@ EMPTY_LISTS = frozenset({
 
 SIGN_INS = frozenset({'rest_login', 'google_login'})
 
-#: Answered by the view itself. `ibercivis_account_only.py` refuses the first two.
-ANSWERED_BY_THEIR_VIEW = frozenset({'rest_register', 'rest_password_reset', 'update-notice-cover'})
+#: Not answered here. While the setting is on, `ibercivis_account_only.py` refuses the first two.
+NOT_ANSWERED_HERE = frozenset({'rest_register', 'rest_password_reset', 'update-notice-cover'})
 
 
 def is_older_build(request):
@@ -155,7 +156,7 @@ class OlderAppBuildsMiddleware:
 
     def process_view(self, request, view_func, view_args, view_kwargs):
         match = request.resolver_match
-        if not is_older_build(request) or not match.route.startswith('api/') or match.view_name in ANSWERED_BY_THEIR_VIEW:
+        if not is_older_build(request) or not match.route.startswith('api/') or match.view_name in NOT_ANSWERED_HERE:
             return None
         closed = settings.IBERCIVIS_ACCOUNT_ONLY
         if (
