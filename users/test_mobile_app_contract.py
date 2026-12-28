@@ -10,17 +10,32 @@ from django.contrib.auth.models import User
 from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
-from users.test_ibercivis_account_sign_in import MOBILE_REDIRECT_URI, SAYS, SignInCase
+from users.test_ibercivis_account_sign_in import CLIENT_ID, ISSUER, SAYS, SignInCase
 
 LINK = '/api/users/auth/ibercivis/link/'
+
+#: The headers of the app's requests: its name, version and build number.
+FROM_THE_APP = {
+    'HTTP_X_CITSCI_APP': 'geonity/1.4.0+15',
+    'HTTP_USER_AGENT': 'Dart/3.10 (dart:io)',
+}
+
+#: The callback the app has compiled in and posts with every code. Written out,
+#: because no setting can change it in a published build. It is the value
+#: `IBERCIVIS_ACCOUNT_MOBILE_REDIRECT_URI` needs in production.
+THE_APPS_CALLBACK = 'es.ibercivis.geonity:/oauth2redirect'
 
 # What the app reads from the offer's `wording`. It shows each one as it comes.
 WORDING_FIELDS = {'version', 'title', 'body', 'terms', 'decline_note', 'accept', 'decline'}
 
 
+@override_settings(
+    IBERCIVIS_ACCOUNT_MOBILE_REDIRECT_URI=THE_APPS_CALLBACK,
+    IBERCIVIS_ACCOUNT_REDIRECT_URIS=[THE_APPS_CALLBACK],
+)
 class WhatTheMobileAppReads(SignInCase):
     def sign_in_from_the_app(self):
-        return self.sign_in(redirect_uri=MOBILE_REDIRECT_URI)
+        return self.sign_in(redirect_uri=THE_APPS_CALLBACK)
 
     def an_account_at_the_address(self, confirmed=True):
         user = User.objects.create_user('veteran', SAYS['email'], 'the-password-they-had')
@@ -92,12 +107,72 @@ class WhatTheMobileAppReads(SignInCase):
         self.assertNotIn('key', response.json())
 
 
-class WhatTheMobileAppAsksBeforeSigningIn(TestCase):
-    """The sign-in screen reads which ways in are open, before anyone signs in."""
+CONFIGURED = {
+    'IBERCIVIS_ACCOUNT_ISSUER': ISSUER,
+    'IBERCIVIS_ACCOUNT_CLIENT_ID': CLIENT_ID,
+    'IBERCIVIS_ACCOUNT_MOBILE_REDIRECT_URI': THE_APPS_CALLBACK,
+}
 
-    @override_settings(IBERCIVIS_ACCOUNT_ONLY=True)
-    def test_the_ways_in_answer_200_with_ibercivis_account_only(self):
-        response = APIClient().get('/api/users/authentication/sign-in-options/')
+
+class WhatTheMobileAppAsksBeforeSigningIn(TestCase):
+    """The sign-in screen reads which ways in are open, before anyone signs in.
+
+    `app_sign_in` is the service the app opens in the browser. The app has no copy
+    of it, so its address can still change after the app is published."""
+
+    def options(self):
+        response = APIClient().get('/api/users/authentication/sign-in-options/', **FROM_THE_APP)
+        self.assertEqual(response.status_code, 200, response.content)
+        return response.json()
+
+    @override_settings(IBERCIVIS_ACCOUNT_ONLY=True, **CONFIGURED)
+    def test_an_ibercivis_account_alone_with_the_service_to_open(self):
+        options = self.options()
+
+        self.assertIs(options['ibercivis_account_only'], True)
+        self.assertEqual(options['app_sign_in'], {'issuer': ISSUER, 'client_id': CLIENT_ID})
+
+    @override_settings(IBERCIVIS_ACCOUNT_ONLY=False, **CONFIGURED)
+    def test_the_service_is_named_before_the_other_ways_in_close(self):
+        """The people who test the sign-in ask for it from the app's hidden gesture."""
+        options = self.options()
+
+        self.assertIs(options['ibercivis_account_only'], False)
+        self.assertEqual(options['app_sign_in'], {'issuer': ISSUER, 'client_id': CLIENT_ID})
+
+    @override_settings(**{**CONFIGURED, 'IBERCIVIS_ACCOUNT_ISSUER': ''})
+    def test_it_is_null_without_the_service(self):
+        self.assertIsNone(self.options()['app_sign_in'])
+
+    @override_settings(**{**CONFIGURED, 'IBERCIVIS_ACCOUNT_MOBILE_REDIRECT_URI': ''})
+    def test_it_is_null_when_this_api_refuses_the_apps_callback(self):
+        self.assertIsNone(self.options()['app_sign_in'])
+
+
+class TheOldestBuildAccepted(TestCase):
+    """`GET /api/minimum-app-build/`, asked at every launch. `minimum_app_build.py`
+    says what it is for."""
+
+    def ask(self, **headers):
+        return APIClient().get('/api/minimum-app-build/', **FROM_THE_APP, **headers)
+
+    @override_settings(MINIMUM_APP_BUILD=20, APP_DOWNLOAD_URL='https://geonity.test/app/')
+    def test_it_answers_the_build_number_and_where_to_update(self):
+        response = self.ask()
 
         self.assertEqual(response.status_code, 200, response.content)
-        self.assertIs(response.json()['ibercivis_account_only'], True)
+        self.assertEqual(
+            response.json(), {'minimum_build': 20, 'download_url': 'https://geonity.test/app/'},
+        )
+
+    def test_every_build_is_accepted_until_somebody_sets_a_minimum(self):
+        self.assertEqual(self.ask().json()['minimum_build'], 0)
+
+    def test_without_a_download_page_the_address_is_empty(self):
+        """The app then opens its page in the store of the phone."""
+        self.assertEqual(self.ask().json()['download_url'], '')
+
+    def test_a_token_that_no_longer_exists_does_not_stop_it_answering(self):
+        response = self.ask(HTTP_AUTHORIZATION='Token deleted-long-ago')
+
+        self.assertEqual(response.status_code, 200, response.content)
