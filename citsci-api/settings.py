@@ -344,10 +344,9 @@ IBERCIVIS_ACCOUNT_REDIRECT_URIS = [
     ) if uri
 ]
 
-# The mobile app: the oldest build number accepted, and a page to download a newer one from in place
-# of the Play Store. See users/minimum_app_build.py. 0 accepts every build.
+# The oldest build number of the mobile app accepted. See users/minimum_app_build.py. 0 accepts
+# every build.
 MINIMUM_APP_BUILD = env.int('MINIMUM_APP_BUILD', default=0)
-APP_DOWNLOAD_URL = env('APP_DOWNLOAD_URL', default='')
 
 # On, builds of the mobile app that never ask for the oldest build accepted find a notice to update
 # above their projects. See users/older_app_builds.py.

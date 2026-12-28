@@ -183,3 +183,8 @@ class WhatSettingsReads(SimpleTestCase):
         self.assertNotEqual(checked.returncode, 0, checked.stdout)
         self.assertIn('ImproperlyConfigured', checked.stderr)
         self.assertIn('IBERCIVIS_ACCOUNT_CLIENT_ID', checked.stderr)
+
+    def test_the_oldest_build_of_the_mobile_app_arrives_too(self):
+        lines = manage_py('diffsettings', MINIMUM_APP_BUILD='20').stdout.splitlines()
+
+        self.assertTrue(any(line.startswith('MINIMUM_APP_BUILD = 20') for line in lines))

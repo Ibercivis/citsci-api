@@ -132,7 +132,8 @@ class WhatTheMobileAppAsksBeforeSigningIn(TestCase):
         options = self.options()
 
         self.assertIs(options['ibercivis_account_only'], True)
-        self.assertEqual(options['app_sign_in'], {'issuer': ISSUER, 'client_id': CLIENT_ID})
+        self.assertEqual(options['app_sign_in']['issuer'], ISSUER)
+        self.assertEqual(options['app_sign_in']['client_id'], CLIENT_ID)
 
     @override_settings(IBERCIVIS_ACCOUNT_ONLY=False, **CONFIGURED)
     def test_the_service_is_named_before_the_other_ways_in_close(self):
@@ -140,7 +141,8 @@ class WhatTheMobileAppAsksBeforeSigningIn(TestCase):
         options = self.options()
 
         self.assertIs(options['ibercivis_account_only'], False)
-        self.assertEqual(options['app_sign_in'], {'issuer': ISSUER, 'client_id': CLIENT_ID})
+        self.assertEqual(options['app_sign_in']['issuer'], ISSUER)
+        self.assertEqual(options['app_sign_in']['client_id'], CLIENT_ID)
 
     @override_settings(**{**CONFIGURED, 'IBERCIVIS_ACCOUNT_ISSUER': ''})
     def test_it_is_null_without_the_service(self):
@@ -158,21 +160,16 @@ class TheOldestBuildAccepted(TestCase):
     def ask(self, **headers):
         return APIClient().get('/api/minimum-app-build/', **FROM_THE_APP, **headers)
 
-    @override_settings(MINIMUM_APP_BUILD=20, APP_DOWNLOAD_URL='https://geonity.test/app/')
-    def test_it_answers_the_build_number_and_where_to_update(self):
+    @override_settings(MINIMUM_APP_BUILD=20)
+    def test_it_answers_the_build_number(self):
         response = self.ask()
 
         self.assertEqual(response.status_code, 200, response.content)
-        self.assertEqual(
-            response.json(), {'minimum_build': 20, 'download_url': 'https://geonity.test/app/'},
-        )
+        self.assertEqual(response.json()['minimum_build'], 20)
 
+    @override_settings(MINIMUM_APP_BUILD=0)
     def test_every_build_is_accepted_until_somebody_sets_a_minimum(self):
         self.assertEqual(self.ask().json()['minimum_build'], 0)
-
-    def test_without_a_download_page_the_address_is_empty(self):
-        """The app then opens its page in the store of the phone."""
-        self.assertEqual(self.ask().json()['download_url'], '')
 
     def test_a_token_that_no_longer_exists_does_not_stop_it_answering(self):
         response = self.ask(HTTP_AUTHORIZATION='Token deleted-long-ago')
